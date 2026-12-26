@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { ArrowLeft, ArrowRight, BookOpen, Calculator, Lightbulb, Moon, RotateCcw, Sun, Wallet } from "lucide-react";
+import { ArrowLeft, ArrowRight, BookOpen, Calculator, Lightbulb, Moon, RotateCcw, Sun, TrendingUp, Wallet } from "lucide-react";
 
 type InterestMode = "simple" | "compound";
 
@@ -102,8 +102,186 @@ function GrowthChart({ principal, rate, months, frequency, mode }: {
   );
 }
 
+type SipTiming = "end" | "start";
+
+// A fixed effective annual return, converted to its equivalent monthly rate.
+// Contributions are made either at the end or beginning of each month.
+// There is no starting lump sum; no fees, taxes, inflation or variable returns.
+function projectSip(contribution: number, annualReturn: number, months: number, timing: SipTiming) {
+  const monthlyRate = Math.expm1(Math.log1p(annualReturn / 100) / 12);
+  const totalContributed = contribution * months;
+  const ordinaryValue = monthlyRate === 0
+    ? totalContributed
+    : contribution * Math.expm1(months * Math.log1p(monthlyRate)) / monthlyRate;
+  const value = months === 0 ? 0 : ordinaryValue * (timing === "start" ? 1 + monthlyRate : 1);
+  return { totalContributed, value, change: value - totalContributed, monthlyRate };
+}
+
+function SipGrowthChart({ contribution, rate, months, timing }: {
+  contribution: number; rate: number; months: number; timing: SipTiming;
+}) {
+  const checkpoints = [...new Set([0, .25, .5, .75, 1].map((fraction) => Math.round(months * fraction)))];
+  const snapshots = checkpoints.map((month) => ({ month, ...projectSip(contribution, rate, month, timing) }));
+  const scale = Math.max(1, ...snapshots.flatMap((item) => [item.totalContributed, item.value]));
+  return (
+    <div className="lab-chart-wrap">
+      <div className="lab-chart-legend"><span><i style={{ background: "#8dc6a6" }} /> Contributions</span><span><i style={{ background: "#cbb7f3" }} /> Modeled value</span></div>
+      <div className="lab-chart sip-chart" style={{ gridTemplateColumns: `repeat(${snapshots.length}, minmax(0, 1fr))` }} role="img" aria-label={`SIP timeline: ${snapshots.map((s) => `${durationLabel(s.month)} contributions ${money(s.totalContributed)}, modeled value ${money(s.value)}`).join("; ")}`}>
+        {snapshots.map((entry) => (
+          <div className="lab-chart-column" key={entry.month}>
+            <strong title={money(entry.value)}>{chartMoney(entry.value)}</strong>
+            <div className="lab-chart-height sip-bars" aria-hidden="true">
+              <div className="sip-chart-contributed" style={{ height: `${entry.totalContributed / scale * 100}%` }} />
+              <div className="sip-chart-value" style={{ height: `${entry.value / scale * 100}%` }} />
+            </div>
+            <span>{durationLabel(entry.month)}</span>
+          </div>
+        ))}
+      </div>
+      <p className="lab-chart-note">The green bars show how much you contribute. Purple bars show the hypothetical value at each point, including gains or losses.</p>
+    </div>
+  );
+}
+
+function SipCalculator() {
+  const [contributionInput, setContributionInput] = useState("5000");
+  const [rateInput, setRateInput] = useState("10");
+  const [yearsInput, setYearsInput] = useState("10");
+  const [monthsInput, setMonthsInput] = useState("0");
+  const [timing, setTiming] = useState<SipTiming>("end");
+
+  const contribution = numberFrom(contributionInput);
+  const rate = numberFrom(rateInput);
+  const years = numberFrom(yearsInput);
+  const months = numberFrom(monthsInput);
+  const totalMonths = 12 * years + months;
+  const contributionError = !Number.isFinite(contribution) || contribution < 0 || contribution > 1000000 ? "Enter a monthly amount from ₹0 to ₹10 lakh." : "";
+  const rateError = !Number.isFinite(rate) || rate < -50 || rate > 50 ? "Enter a hypothetical annual return from −50% to 50%." : "";
+  const yearsError = !Number.isInteger(years) || years < 0 || years > 50 ? "Enter 0–50 whole years." : "";
+  const monthsError = !Number.isInteger(months) || months < 0 || months > 11 ? "Enter 0–11 whole months." : "";
+  const durationError = !yearsError && !monthsError && totalMonths > 600 ? "The total duration cannot exceed 50 years." : "";
+  const valid = !contributionError && !rateError && !yearsError && !monthsError && !durationError;
+  const projection = valid ? projectSip(contribution, rate, totalMonths, timing) : null;
+  const endValue = valid ? projectSip(contribution, rate, totalMonths, "end").value : 0;
+  const startValue = valid ? projectSip(contribution, rate, totalMonths, "start").value : 0;
+  const tableMonths = valid ? [...new Set([0, ...Array.from({ length: Math.floor(totalMonths / 12) }, (_, i) => (i + 1) * 12), totalMonths])] : [];
+  const changeLabel = !projection || Math.abs(projection.change) < .005 ? "Modeled change" : projection.change > 0 ? "Modeled gain" : "Modeled loss";
+
+  function resetExample() {
+    setContributionInput("5000"); setRateInput("10"); setYearsInput("10"); setMonthsInput("0"); setTiming("end");
+  }
+
+  return (
+    <section className="lab-workspace sip-workspace" aria-label="SIP calculator">
+      <div className="lab-controls-column">
+        <div className="lab-panel lab-controls-panel">
+          <div className="lab-tool-header">
+            <div><h2>SIP simulator</h2><p>Explore the effect of contributing a fixed amount every month.</p></div>
+            <span className="lab-icon sip-icon"><TrendingUp size={24} /></span>
+          </div>
+          <div className="lab-fields">
+            <div>
+              <NumberField id="sip-contribution" label="Monthly contribution (₹)" value={contributionInput} onChange={setContributionInput} min={0} max={1000000} unit="₹" error={contributionError} />
+              <div className="lab-shortcuts" aria-label="Example monthly contributions">
+                {[1000, 2500, 5000, 10000].map((amount) => <button type="button" key={amount} aria-pressed={contribution === amount} onClick={() => setContributionInput(String(amount))}>{money(amount)}</button>)}
+              </div>
+            </div>
+            <div>
+              <NumberField id="sip-return" label="Hypothetical annual return (%)" value={rateInput} onChange={setRateInput} min={-50} max={50} unit="%" error={rateError} />
+              <div className="sip-rate-slider">
+                <input type="range" min={-50} max={50} step={.5} value={rateError ? 0 : rate} aria-label="Adjust hypothetical annual return" onChange={(event) => setRateInput(event.target.value)} />
+                <div aria-hidden="true"><span>−50%</span><span>0%</span><span>50%</span></div>
+              </div>
+              <p className="lab-hint">Try a negative or zero return as well as growth. The same return is used throughout this model.</p>
+            </div>
+            <div>
+              <p className="lab-duration-label">Investment period</p>
+              <div className="lab-duration">
+                <NumberField id="sip-years" label="Investment years" value={yearsInput} onChange={setYearsInput} min={0} max={50} step={1} error={yearsError} />
+                <NumberField id="sip-months" label="Additional months" value={monthsInput} onChange={setMonthsInput} min={0} max={11} step={1} error={monthsError} />
+              </div>
+              {durationError && <p className="lab-field-error" role="alert">{durationError}</p>}
+              <div className="lab-shortcuts" aria-label="Quick SIP investment periods">
+                {[1, 5, 10, 20].map((y) => <button type="button" key={y} aria-pressed={years === y && months === 0} onClick={() => { setYearsInput(String(y)); setMonthsInput("0"); }}>{y} {y === 1 ? "year" : "years"}</button>)}
+              </div>
+            </div>
+            <div>
+              <label className="lab-select-label" htmlFor="sip-timing">When is each contribution made?</label>
+              <select className="lab-select" id="sip-timing" value={timing} onChange={(event) => setTiming(event.target.value as SipTiming)}>
+                <option value="end">End of the month</option>
+                <option value="start">Beginning of the month</option>
+              </select>
+              <p className="lab-hint">Beginning-of-month contributions are exposed to one extra month of the modeled return.</p>
+            </div>
+          </div>
+          <div className="lab-controls-footer">
+            <button type="button" onClick={resetExample}><RotateCcw size={16} /> Reset SIP example</button>
+            <span>Changes update the model live.</span>
+          </div>
+        </div>
+        <div className="lab-panel lab-explanation">
+          <h2>Small amounts, over time.</h2>
+          <p className="lab-section-copy">A systematic investment plan (SIP) is a method of contributing regularly, not an investment product or a guaranteed return.</p>
+          <div className="lab-formula sip-formula">
+            <span className="lab-formula-label"><Lightbulb size={17} /> The monthly contribution model</span>
+            <strong>FV = P × ((1 + m)<sup>n</sup> − 1) / m{timing === "start" && " × (1 + m)"}</strong>
+            <p>P = monthly contribution · n = number of contributions · m = effective monthly return, calculated as (1 + annual return)<sup>1/12</sup> − 1. At zero return, FV = P × n.</p>
+          </div>
+          <p className="lab-explain">Every contribution increases the amount invested. In a fixed-return model, earlier contributions spend longer in the investment. Depending on the return, that can mean more gains or more losses.</p>
+          <Link to="/learn" className="lab-learn-link">Revisit the SIP lesson <ArrowRight size={17} /></Link>
+          <p className="lab-assumptions">Educational illustration using constant monthly contributions and a fixed effective annual return, converted to an equivalent monthly rate. Actual mutual fund values fluctuate; this model does not include fees, taxes, inflation, withdrawals or volatility. Returns are not guaranteed.</p>
+        </div>
+      </div>
+      <div className="lab-results">
+        <div className="lab-results-top" aria-live="polite" aria-atomic="true">
+          {projection ? <>
+            <div className="lab-result-card sip-result-card">
+              <div className="lab-result-heading"><p>Modeled final value · SIP</p><span className="lab-result-coin" aria-hidden="true">₹</span></div>
+              <p className="lab-total" data-testid="sip-total">{money(projection.value)}</p>
+              <p className="lab-result-subtitle">After {fullDuration(totalMonths)} at {rate}% effective annual return</p>
+              <div className="lab-result-breakdown">
+                <div><p>Total contributions</p><strong data-testid="sip-contributed">{money(projection.totalContributed)}</strong></div>
+                <div><p>{changeLabel}</p><strong data-testid="sip-change" className={projection.change < -.005 ? "sip-loss" : undefined}>{money(projection.change)}</strong></div>
+              </div>
+              {projection.change < -.005 && <p className="sip-loss-note">This scenario ends below the amount contributed.</p>}
+            </div>
+            <div className="lab-comparison">
+              <h3>Same contribution. Different timing.</h3>
+              <div className="lab-comparison-grid">
+                <div><p>End of month</p><strong data-testid="sip-end-value">{money(endValue)}</strong></div>
+                <div><p>Beginning of month</p><strong data-testid="sip-start-value">{money(startValue)}</strong></div>
+              </div>
+              <p className="lab-comparison-copy">{Math.abs(startValue - endValue) < .005 ? "The timing produces identical modeled values at this precision." : <>Starting each contribution one month earlier results in <strong>{money(Math.abs(startValue - endValue))} {startValue > endValue ? "more" : "less"}</strong> in this fixed-return example.</>}</p>
+            </div>
+          </> : <div className="lab-result-empty"><Calculator size={30} /><h3>Check your SIP inputs.</h3><p>Enter a valid contribution, return and investment period to continue the simulation.</p></div>}
+        </div>
+        <div className="lab-panel lab-growth">
+          <h2>Watch the contributions add up.</h2>
+          <p className="lab-section-copy">Compare the amount contributed with modeled investment value.</p>
+          {projection ? <>
+            <SipGrowthChart contribution={contribution} rate={rate} months={totalMonths} timing={timing} />
+            <details className="lab-table-details">
+              <summary>View yearly contributions and values</summary>
+              <div className="lab-table-scroll">
+                <table className="lab-table sip-table">
+                  <thead><tr><th scope="col">Time</th><th scope="col">Contributed</th><th scope="col">Modeled value</th><th scope="col">Gain / loss</th></tr></thead>
+                  <tbody>{tableMonths.map((month) => {
+                    const result = projectSip(contribution, rate, month, timing);
+                    return <tr key={month}><td>{durationLabel(month)}</td><td>{money(result.totalContributed)}</td><td>{money(result.value)}</td><td>{money(result.change)}</td></tr>;
+                  })}</tbody>
+                </table>
+              </div>
+            </details>
+          </> : <p className="lab-chart-note">The timeline will appear when the inputs are valid.</p>}
+        </div>
+      </div>
+    </section>
+  );
+}
+
 function MoneyLab() {
   const [parameters, setParameters] = useSearchParams();
+  const activeTool = parameters.get("tool") === "sip" ? "sip" : "interest";
   const mode: InterestMode = parameters.get("mode") === "simple" ? "simple" : "compound";
   const [isDarkMode, setIsDarkMode] = useState(() => {
     try { return localStorage.getItem("money101-theme") === "dark"; }
@@ -126,6 +304,14 @@ function MoneyLab() {
     const next = !isDarkMode;
     setIsDarkMode(next);
     try { localStorage.setItem("money101-theme", next ? "dark" : "light"); } catch { /* Works for this visit. */ }
+  }
+  function setTool(next: "interest" | "sip") {
+    setParameters((previous) => {
+      const updated = new URLSearchParams(previous);
+      if (next === "sip") updated.set("tool", "sip");
+      else updated.delete("tool");
+      return updated;
+    });
   }
   function setMode(next: InterestMode) {
     setParameters((previous) => {
@@ -267,6 +453,36 @@ function MoneyLab() {
         .lab-coming span { line-height:1.5; }
         .lab-footer { margin-top:22px; padding-top:17px; border-top:1px solid var(--lab-line); font-size:12px; display:flex; justify-content:space-between; align-items:center; gap:10px; color:var(--lab-muted); flex-wrap:wrap; }
         .lab-footer a { display:flex; align-items:center; gap:6px; color:var(--lab-accent); font-weight:850; }
+        .lab-tool-picker { margin:0 0 22px; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; max-width:640px; }
+        .lab-tool-choice { display:flex; align-items:center; gap:12px; text-align:left; padding:13px 15px; background:var(--lab-paper); border:1px solid var(--lab-line); color:var(--lab-ink); border-radius:15px; min-width:0; transition:background .15s,border-color .15s; }
+        .lab-tool-choice:hover { border-color:var(--lab-accent); }
+        .lab-tool-choice[aria-pressed="true"] { background:#e3f17e; color:#263528; border:1.5px solid #263528; box-shadow:0 3px 0 #263528; }
+        .lab-tool-choice.sip-choice[aria-pressed="true"] { background:#ded3fa; }
+        .lab-tool-choice-icon { display:grid; place-items:center; width:39px; height:39px; border-radius:10px; border:1px solid #263528; color:#263528; background:#e3f17e; flex-shrink:0; }
+        .sip-choice .lab-tool-choice-icon { background:#ded3fa; }
+        .lab-tool-choice-text { flex:1; min-width:0; }
+        .lab-tool-choice strong { display:block; font-size:14px; font-weight:850; line-height:1.3; }
+        .lab-tool-choice small { display:block; margin-top:3px; font-size:11px; color:var(--lab-muted); font-weight:650; line-height:1.4; }
+        .lab-tool-choice[aria-pressed="true"] small { color:#435045; }
+        .lab-tool-choice-arrow { flex-shrink:0; }
+        .lab-tool-view[hidden] { display:none!important; }
+        .sip-icon { background:#c6e9d5; }
+        .sip-result-card { background:#ded3fa; }
+        .sip-result-card .lab-result-breakdown { border-top-color:#9581b8; }
+        .sip-result-card .lab-result-subtitle { color:#484059; }
+        .sip-result-card .sip-loss { color:#8d3828; }
+        .sip-loss-note { margin:14px 0 0; font-weight:750; font-size:12px; color:#8d3828; line-height:1.55; }
+        .sip-rate-slider { padding:9px 2px 0; }
+        .sip-rate-slider input { display:block; width:100%; margin:0; accent-color:var(--lab-accent); cursor:pointer; height:24px; }
+        .sip-rate-slider>div { display:flex; justify-content:space-between; font-size:11px; color:var(--lab-muted); font-weight:700; }
+        .sip-bars { gap:4px; padding:0 3px; }
+        .sip-bars>div { width:36%; max-width:27px; border-radius:5px 5px 0 0; }
+        .sip-bars>div:not([style*="height: 0%"]) { outline:1px solid #263528; }
+        .sip-chart-contributed { background:#8dc6a6; }
+        .sip-chart-value { background:#cbb7f3; }
+        .sip-table { min-width:390px!important; }
+        .sip-formula { background:#c6e9d5; }
+        @media (max-width:480px) { .lab-tool-picker { gap:8px; } .lab-tool-choice { gap:8px; padding:10px; align-items:flex-start; } .lab-tool-choice-icon { width:31px; height:31px; } .lab-tool-choice-icon svg { width:17px; } .lab-tool-choice small { font-size:10px; } .lab-tool-choice-arrow { display:none; } .sip-bars { gap:3px; padding:0 1px; } }
         @media (max-width:880px) { .lab-shell { padding-left:22px; padding-right:22px; } .lab-panel { padding:20px; } .lab-result-card { padding:21px; } }
         @media (max-width:720px) { .lab-header .lab-shell { gap:10px; } .lab-navigation { justify-content:flex-start; } .lab-navigation a,.lab-navigation .lab-current { padding:8px 9px; font-size:12px; } .lab-main { padding-top:25px; } .lab-hero { flex-direction:column; align-items:flex-start; gap:12px; } .lab-hero p { max-width:480px; } .lab-workspace { grid-template-columns:1fr; } .lab-controls-column,.lab-results { display:contents; } .lab-controls-panel { order:1; } .lab-results-top { order:2; } .lab-growth { order:3; } .lab-explanation { order:4; } .lab-coming { align-items:flex-start; flex-direction:column; gap:4px; } }
         @media (max-width:400px) { .lab-shell { padding-left:15px; padding-right:15px; } .lab-navigation { gap:3px; } .lab-navigation a,.lab-navigation .lab-current { padding:8px 6px; gap:4px; } .lab-navigation svg { width:15px; } .lab-theme { width:34px; height:34px; } .lab-panel { padding:17px; } .lab-result-card { padding:18px; } .lab-chart-column strong { font-size:10px; } }
@@ -289,6 +505,16 @@ function MoneyLab() {
           <p>Try out a financial concept. Change the assumptions, see what happens, and learn without moving a single rupee.</p>
         </section>
 
+        <nav className="lab-tool-picker" aria-label="Money Lab calculators">
+          <button type="button" className="lab-tool-choice" aria-pressed={activeTool === "interest"} onClick={() => setTool("interest")}>
+            <span className="lab-tool-choice-icon"><Calculator size={20} /></span><span className="lab-tool-choice-text"><strong>Interest calculator</strong><small>Simple &amp; compound interest</small></span><ArrowRight size={17} className="lab-tool-choice-arrow" />
+          </button>
+          <button type="button" className="lab-tool-choice sip-choice" aria-pressed={activeTool === "sip"} onClick={() => setTool("sip")}>
+            <span className="lab-tool-choice-icon"><TrendingUp size={20} /></span><span className="lab-tool-choice-text"><strong>SIP calculator</strong><small>Monthly contributions</small></span><ArrowRight size={17} className="lab-tool-choice-arrow" />
+          </button>
+        </nav>
+
+        <div className="lab-tool-view" hidden={activeTool !== "interest"}>
         <section className="lab-workspace" aria-label="Interest calculator">
           <div className="lab-controls-column">
           <div className="lab-panel lab-controls-panel">
@@ -388,7 +614,10 @@ function MoneyLab() {
           </div>
         </section>
 
-        <div className="lab-coming"><strong>Still to come in Money Lab</strong><span>SIP · EMI · Inflation · Savings goal calculators</span></div>
+        </div>
+        <div className="lab-tool-view" hidden={activeTool !== "sip"}><SipCalculator /></div>
+
+        <div className="lab-coming"><strong>Still to come in Money Lab</strong><span>EMI · Inflation · Savings goal calculators</span></div>
         <footer className="lab-footer"><span>Simulations do not change your recorded transactions or goals.</span><Link to="/dashboard"><ArrowLeft size={16} /> Back to my dashboard</Link></footer>
       </main>
     </div>
