@@ -20,6 +20,7 @@ import {
   RotateCcw,
   Trophy,
   ChevronDown,
+  Calculator,
 } from "lucide-react";
 
 const lessons = [
@@ -1023,7 +1024,7 @@ function Learn() {
           >
             money<span className="text-[#de9256]">101.</span>
           </Link>
-          <nav className="flex items-center gap-2" aria-label="Main navigation">
+          <nav className="flex flex-wrap items-center gap-2" aria-label="Main navigation">
             <Link
               to="/dashboard"
               className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold text-[color:var(--learn-muted)] transition hover:bg-[var(--learn-soft)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--learn-accent)]"
@@ -1035,6 +1036,7 @@ function Learn() {
               <BookOpen size={17} />
               Learn
             </span>
+            <Link to="/money-lab" className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold text-[color:var(--learn-muted)] transition hover:bg-[var(--learn-soft)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--learn-accent)]"><Calculator size={17} /> Money Lab</Link>
             <button
               type="button"
               onClick={toggleTheme}
@@ -1348,6 +1350,9 @@ function Learn() {
                   <Lightbulb size={22} className="shrink-0" />
                   <div><strong>Remember this.</strong><p>{activeContent.pages[currentStep].note}</p></div>
                 </aside>
+                {(selectedLesson.id === 5 || selectedLesson.id === 6) && currentStep === 1 && (
+                  <Link to={`/money-lab?mode=${selectedLesson.id === 5 ? "simple" : "compound"}`} className="mt-4 inline-flex items-center gap-2 rounded-xl border border-[color:var(--learn-border)] bg-[var(--learn-soft)] px-4 py-3 text-sm font-extrabold text-[color:var(--learn-accent)] hover:underline"><Calculator size={18} /> Try this in Money Lab <ArrowRight size={17} /></Link>
+                )}
               </section>
             )}
 

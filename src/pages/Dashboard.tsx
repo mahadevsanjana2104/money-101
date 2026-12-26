@@ -869,6 +869,7 @@ function Dashboard() {
         .dash-learning-card .dash-lesson-button { margin-top: auto; padding-top: 17px; color: #263528; font-size: 13px; font-weight: 850; display: inline-flex; align-items: center; gap: 6px; }
         .dash-learning-card .dash-lesson-button:hover { text-decoration: underline; }
         .dash-money-lab { background: var(--dash-surface); border: 1px dashed var(--dash-line); border-radius: 14px; padding: 18px 20px; margin-top: 16px; display: flex; align-items: center; gap: 12px; color: var(--dash-muted); }
+        .dash-money-lab:hover { border-color: var(--dash-accent); }
         .dash-money-lab h3 { color: var(--dash-ink); font-weight: 850; font-size: 14px; }
         .dash-money-lab p { font-size: 12px; line-height: 1.5; margin-top: 3px; }
         .dash-footer { margin-top: 25px; padding: 20px 0 0; border-top: 1px solid var(--dash-line); display: flex; gap: 10px; justify-content: space-between; color: var(--dash-muted); font-size: 12px; align-items: center; flex-wrap: wrap; }
@@ -938,7 +939,7 @@ function Dashboard() {
             <p className="dash-nav-label">Learn & explore</p>
             <nav aria-label="Learning navigation" className="dash-nav">
               <a href="/learn"><BookOpen size={19} className="dash-nav-icon"/> Learn <ArrowUpRight size={15} className="ml-auto shrink-0"/></a>
-              <span className="dash-coming"><BrainCircuit size={19} className="dash-nav-icon" /> Money Lab <small>Next</small></span>
+              <a href="/money-lab"><BrainCircuit size={19} className="dash-nav-icon" /> Money Lab <ArrowUpRight size={15} className="ml-auto shrink-0"/></a>
             </nav>
           </div>
           <a href="/learn" className="dash-sidebar-note">
@@ -969,6 +970,7 @@ function Dashboard() {
           <nav className="dash-mobile-nav" aria-label="Quick navigation">
             {navigation.map(({id, title}) => <a key={id} href={`#${id}`} onClick={() => setActiveSection(id)} aria-current={activeSection === id ? "location" : undefined}>{title}</a>)}
             <a href="/learn">Learn ↗</a>
+            <a href="/money-lab">Money Lab ↗</a>
           </nav>
 
           <section id="overview">
@@ -1634,10 +1636,11 @@ function Dashboard() {
               <a href="/learn" className="dash-lesson-button">Explore money concepts <ArrowRight size={18}/></a>
             </section>
           </div>
-          <div className="dash-money-lab">
+          <a href="/money-lab" className="dash-money-lab">
             <BrainCircuit size={25} className="shrink-0 text-[color:var(--dash-accent)]"/>
-            <div><h3>Money Lab · Coming next</h3><p>Financial calculators and simulations will be available in the next development stage.</p></div>
-          </div>
+            <div><h3>Money Lab · Interest simulator</h3><p>Change the amount, time and rate to see how simple and compound interest work.</p></div>
+            <ArrowRight size={19} className="ml-auto shrink-0 text-[color:var(--dash-accent)]"/>
+          </a>
           <footer className="dash-footer">
             <span className="flex items-center gap-2"><Sprout size={16}/> Your recorded data stays in this browser.</span>
             <a href="/learn">Learn at your pace <ArrowRight size={16}/></a>

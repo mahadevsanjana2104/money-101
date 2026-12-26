@@ -187,6 +187,7 @@ function LandingPage() {
             <a href="#features">Features</a>
             <a href="#how-it-works">How it works</a>
             <Link to="/learn">Learn</Link>
+            <Link to="/money-lab">Money Lab</Link>
           </nav>
           <div className="m101-nav-actions">
             <button type="button" className="m101-theme" onClick={toggleTheme} aria-label={isDarkMode ? "Switch to light mode" : "Switch to dark mode"} title={isDarkMode ? "Switch to light mode" : "Switch to dark mode"}>
@@ -202,6 +203,7 @@ function LandingPage() {
           <a href="#features" onClick={() => setMenuOpen(false)}>Features</a>
           <a href="#how-it-works" onClick={() => setMenuOpen(false)}>How it works</a>
           <Link to="/learn">Learn</Link>
+          <Link to="/money-lab">Money Lab</Link>
         </nav>}
       </header>
 
@@ -250,7 +252,7 @@ function LandingPage() {
           <div className="m101-features">
             <article className="m101-feature"><div className="m101-feature-icon"><Wallet size={26}/></div><h3>Know where it goes.</h3><p>Record income and expenses, set category budgets, and see your spending patterns.</p><Link to="/dashboard">Open tracker <ArrowRight size={18}/></Link></article>
             <article className="m101-feature"><div className="m101-feature-icon"><BookOpen size={26}/></div><h3>Money school, your way.</h3><p>Explore bite-sized concepts on budgeting, savings, interest, inflation and investing.</p><Link to="/learn">Explore learning paths <ArrowRight size={18}/></Link></article>
-            <article className="m101-feature"><div className="m101-feature-icon"><Calculator size={26}/></div><h3>Try before you decide.</h3><p>Our planned Money Lab will let you explore hypothetical savings, loans and interest scenarios.</p><span className="m101-feature-status">Money Lab · Coming next</span></article>
+            <article className="m101-feature"><div className="m101-feature-icon"><Calculator size={26}/></div><h3>Try before you decide.</h3><p>Explore simple and compound interest with interactive, hypothetical numbers.</p><Link to="/money-lab">Explore Money Lab <ArrowRight size={18}/></Link></article>
           </div>
         </section>
 
