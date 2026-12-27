@@ -1353,6 +1353,15 @@ function Learn() {
                 {(selectedLesson.id === 5 || selectedLesson.id === 6) && currentStep === 1 && (
                   <Link to={`/money-lab?mode=${selectedLesson.id === 5 ? "simple" : "compound"}`} className="mt-4 inline-flex items-center gap-2 rounded-xl border border-[color:var(--learn-border)] bg-[var(--learn-soft)] px-4 py-3 text-sm font-extrabold text-[color:var(--learn-accent)] hover:underline"><Calculator size={18} /> Try this in Money Lab <ArrowRight size={17} /></Link>
                 )}
+                {selectedLesson.id === 5 && currentStep === 2 && (
+                  <Link to="/money-lab?tool=emi" className="mt-4 inline-flex items-center gap-2 rounded-xl border border-[color:var(--learn-border)] bg-[var(--learn-soft)] px-4 py-3 text-sm font-extrabold text-[color:var(--learn-accent)] hover:underline"><Calculator size={18} /> Explore loan repayments with the EMI calculator <ArrowRight size={17} /></Link>
+                )}
+                {selectedLesson.id === 4 && currentStep === 1 && (
+                  <Link to="/money-lab?tool=savings" className="mt-4 inline-flex items-center gap-2 rounded-xl border border-[color:var(--learn-border)] bg-[var(--learn-soft)] px-4 py-3 text-sm font-extrabold text-[color:var(--learn-accent)] hover:underline"><Calculator size={18} /> Try the savings goal calculator <ArrowRight size={17} /></Link>
+                )}
+                {selectedLesson.id === 7 && currentStep === 2 && (
+                  <Link to="/money-lab?tool=inflation" className="mt-4 inline-flex items-center gap-2 rounded-xl border border-[color:var(--learn-border)] bg-[var(--learn-soft)] px-4 py-3 text-sm font-extrabold text-[color:var(--learn-accent)] hover:underline"><Calculator size={18} /> Explore inflation in Money Lab <ArrowRight size={17} /></Link>
+                )}
                 {selectedLesson.id === 8 && currentStep === 2 && (
                   <Link to="/money-lab?tool=sip" className="mt-4 inline-flex items-center gap-2 rounded-xl border border-[color:var(--learn-border)] bg-[var(--learn-soft)] px-4 py-3 text-sm font-extrabold text-[color:var(--learn-accent)] hover:underline"><Calculator size={18} /> Try the SIP calculator <ArrowRight size={17} /></Link>
                 )}
