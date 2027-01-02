@@ -1,12 +1,10 @@
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   ArrowLeft,
   ArrowRight,
   BookOpen,
-  PiggyBank,
   Wallet,
-  TrendingUp,
   Lightbulb,
   Clock,
   Search,
@@ -23,299 +21,11 @@ import {
   Calculator,
 } from "lucide-react";
 
-const lessons = [
-  {
-    id: 1,
-    title: "Budgeting Basics",
-    category: "Managing Money",
-    description: "Understand how to plan your income and control your spending.",
-    time: "5 min",
-    level: "Beginner",
-    icon: Wallet,
-    color: "bg-[#eaf3e9] text-[#315c43]",
-    introduction:
-      "Budgeting means creating a plan for how you will use your money. It helps you understand how much you earn, spend and save.",
-  },
-  {
-    id: 2,
-    title: "Needs vs Wants",
-    category: "Managing Money",
-    description: "Learn to distinguish essential expenses from non-essential spending.",
-    time: "4 min",
-    level: "Beginner",
-    icon: Lightbulb,
-    color: "bg-[#fff1df] text-[#a76535]",
-    introduction:
-      "Needs are things required for everyday living, while wants are things that make life more enjoyable but are not essential.",
-  },
-  {
-    id: 3,
-    title: "Building an Emergency Fund",
-    category: "Saving Money",
-    description: "Discover why emergency savings matter and how to start building them.",
-    time: "6 min",
-    level: "Beginner",
-    icon: PiggyBank,
-    color: "bg-[#eaf3e9] text-[#47734f]",
-    introduction:
-      "An emergency fund is money kept aside for unexpected expenses such as medical bills, repairs or sudden loss of income.",
-  },
-  {
-    id: 4,
-    title: "Understanding Savings",
-    category: "Saving Money",
-    description: "Explore saving habits and ways to achieve your financial goals.",
-    time: "5 min",
-    level: "Beginner",
-    icon: TrendingUp,
-    color: "bg-[#f0ebf7] text-[#79639e]",
-    introduction:
-      "Saving means setting aside a portion of your income instead of spending all of it. Regular saving can help you prepare for future goals.",
-  },
-  {
-    id: 5,
-    title: "Simple Interest",
-    category: "Interest & Inflation",
-    description: "Understand how interest is calculated on your original amount.",
-    time: "5 min",
-    level: "Beginner",
-    icon: TrendingUp,
-    color: "bg-[#eaf3e9] text-[#315c43]",
-    introduction:
-      "Simple interest is calculated only on the original amount of money invested or borrowed.",
-  },
-  {
-    id: 6,
-    title: "Compound Interest",
-    category: "Interest & Inflation",
-    description: "Discover how interest can earn additional interest over time.",
-    time: "7 min",
-    level: "Beginner",
-    icon: TrendingUp,
-    color: "bg-[#fff1df] text-[#a76535]",
-    introduction:
-      "Compound interest is interest calculated on both the original amount and the interest accumulated over time.",
-  },
-  {
-    id: 7,
-    title: "Understanding Inflation",
-    category: "Interest & Inflation",
-    description: "Learn why prices increase and how inflation affects purchasing power.",
-    time: "6 min",
-    level: "Beginner",
-    icon: Lightbulb,
-    color: "bg-[#f0ebf7] text-[#79639e]",
-    introduction:
-      "Inflation is the general increase in prices over time. As prices rise, the same amount of money buys fewer goods and services.",
-  },
-  {
-    id: 8,
-    title: "Introduction to SIPs",
-    category: "Investing Basics",
-    description: "Understand how Systematic Investment Plans work.",
-    time: "7 min",
-    level: "Beginner",
-    icon: TrendingUp,
-    color: "bg-[#eaf3e9] text-[#47734f]",
-    introduction:
-      "A Systematic Investment Plan (SIP) allows you to invest a fixed amount regularly in a mutual fund. Returns are not guaranteed.",
-  },
-  {
-    id: 9,
-    title: "Mutual Funds Explained",
-    category: "Investing Basics",
-    description: "Learn how mutual funds collect and invest money from multiple investors.",
-    time: "8 min",
-    level: "Beginner",
-    icon: GraduationCap,
-    color: "bg-[#fff1df] text-[#a76535]",
-    introduction:
-      "A mutual fund pools money from multiple investors and invests it in assets such as shares or bonds. Its value can go up or down.",
-  },
-  {
-    id: 10,
-    title: "Investing Fundamentals",
-    category: "Investing Basics",
-    description: "Explore risk, returns, diversification and long-term investing.",
-    time: "8 min",
-    level: "Beginner",
-    icon: BookOpen,
-    color: "bg-[#f0ebf7] text-[#79639e]",
-    introduction:
-      "Investing means putting money into assets with the aim of growing its value over time. Every investment carries some level of risk.",
-  },
-];
+import { clouds, lessons, lessonContent, type Lesson } from "./learnClouds";
+const CompoundInterestStory = lazy(() => import("./CompoundInterestStory"));
+const InteractiveLessonStory = lazy(() => import("./InteractiveLessonStory"));
 
-const topics = [
-  {
-    category: "Managing Money",
-    title: "Make money make sense.",
-    description: "Spending, budgeting and everyday choices.",
-    icon: Wallet,
-    color: "bg-[#ffd4bc]",
-    symbol: "✿",
-  },
-  {
-    category: "Saving Money",
-    title: "Future you says thanks.",
-    description: "Create a cushion and save for what matters.",
-    icon: PiggyBank,
-    color: "bg-[#c6e9d5]",
-    symbol: "✦",
-  },
-  {
-    category: "Interest & Inflation",
-    title: "The money time machine.",
-    description: "Find out what happens to money over time.",
-    icon: Clock,
-    color: "bg-[#ded3fa]",
-    symbol: "↗",
-  },
-  {
-    category: "Investing Basics",
-    title: "Let's talk investing.",
-    description: "Get familiar with funds, risk and investing.",
-    icon: TrendingUp,
-    color: "bg-[#f8e59a]",
-    symbol: "◈",
-  },
-];
-
-const categories = ["All Topics", ...topics.map((topic) => topic.category)];
-
-type Lesson = (typeof lessons)[number];
-
-type LessonPage = {
-  heading: string;
-  body: string;
-  note: string;
-  example?: { label: string; rows: [string, string][] };
-};
-type Question = { prompt: string; choices: [string, string, string]; correct: number; explanation: string };
-type LessonContent = { pages: [LessonPage, LessonPage, LessonPage]; questions: [Question, Question, Question] };
-
-const lessonContent: Record<number, LessonContent> = {
-  1: {
-    pages: [
-      { heading: "Give every rupee a job.", body: "A budget is a plan for your money, not a punishment. Start by listing the income you expect to receive and the expenses you expect to pay. The difference tells you how much is available for savings, other spending or unexpected costs.", note: "A budget is a plan; your tracker records what actually happened." },
-      { heading: "A month in Asha's wallet.", body: "Asha receives ₹12,000 in a month. She estimates ₹6,000 in essential expenses and ₹3,000 in flexible spending. That leaves ₹3,000 available for savings or other priorities. If her groceries cost more than expected, her available amount changes.", example: { label: "Asha's example monthly plan", rows: [["Income", "₹12,000"], ["Essential expenses", "− ₹6,000"], ["Flexible spending", "− ₹3,000"], ["Available for other priorities", "₹3,000"]] }, note: "Income − planned expenses = money still available." },
-      { heading: "Plans are allowed to change.", body: "A budget works best when it reflects real life. Compare planned spending with your actual transactions. If one category goes over its limit, you can revisit the plan for the rest of the month. Budgets can be different from one month to the next.", note: "A category budget is a spending limit, not an extra source of money." }
-    ],
-    questions: [
-      { prompt: "What is the main purpose of a budget?", choices: ["To stop all spending", "To plan where your money goes", "To increase your income automatically"], correct: 1, explanation: "Budgeting helps you plan your income, spending and savings. It does not require stopping all spending." },
-      { prompt: "You receive ₹10,000 and plan to spend ₹7,500. How much remains?", choices: ["₹2,500", "₹7,500", "₹17,500"], correct: 0, explanation: "₹10,000 − ₹7,500 = ₹2,500." },
-      { prompt: "Your food expenses exceed your budget. What does that mean?", choices: ["Your total income has doubled", "Your recorded transactions should be deleted", "Your food spending is above the planned limit"], correct: 2, explanation: "A budget compares actual spending with a planned limit. The record is still useful." }
-    ]
-  },
-  2: {
-    pages: [
-      { heading: "What matters in this moment?", body: "A need is something essential in a particular situation; a want is something optional that adds enjoyment or convenience. Food, basic housing and necessary transport are examples of needs. A premium upgrade may be a want, even when the underlying item is a need.", note: "Needs and wants depend on a person's situation, not on a fixed list." },
-      { heading: "Same category, different purpose.", body: "Nila needs transport to a class. Compare a bus ticket that gets her there with a more expensive optional ride. Both are transport expenses, but the extra convenience may be a want if the bus is suitable. If accessibility or safety makes the bus unsuitable, the ride may instead meet a need.", example: { label: "Example choices", rows: [["Basic bus fare", "₹30"], ["Optional ride fare", "₹180"], ["Difference", "₹150"]] }, note: "Cost alone does not decide whether something is essential." },
-      { heading: "Make room for enjoyment.", body: "Identifying a want is not the same as saying it is bad. Optional purchases can be part of a balanced plan. Thinking about urgency, alternatives and your other priorities helps you understand the trade-offs before choosing.", note: "The goal is intentional spending, not guilt." }
-    ],
-    questions: [
-      { prompt: "Which is generally an essential expense?", choices: ["A second pair of headphones for style", "An optional streaming upgrade", "Basic groceries"], correct: 2, explanation: "Basic food is an everyday necessity; optional upgrades are usually wants." },
-      { prompt: "Does a need always cost less than a want?", choices: ["No, cost alone does not determine necessity", "Yes, always", "Only when paid in cash"], correct: 0, explanation: "Expensive expenses can be essential. Context and purpose matter." },
-      { prompt: "What is the best description of a want?", choices: ["An expense that must never be allowed", "An optional purchase that may add enjoyment", "Any expense above ₹100"], correct: 1, explanation: "Wants are optional, but they can still have a place in a budget." }
-    ]
-  },
-  3: {
-    pages: [
-      { heading: "An umbrella for a rainy day.", body: "An emergency fund is money set aside for unexpected essential costs, such as a necessary repair or an interruption in income. It is separate from money intended for regular purchases or planned holidays.", note: "An emergency fund helps provide a cushion; it cannot prevent emergencies." },
-      { heading: "What could a cushion cover?", body: "Imagine Ravi's essential expenses are ₹10,000 each month. If he has ₹25,000 set aside, that would cover two and a half months at those assumed expense levels. Real expenses can vary, so this is an illustration rather than a guarantee.", example: { label: "Ravi's hypothetical cushion", rows: [["Monthly essentials", "₹10,000"], ["Emergency savings", "₹25,000"], ["Months covered", "2.5"]] }, note: "Months of coverage = available emergency savings ÷ monthly essential expenses." },
-      { heading: "Accessible means useful.", body: "Liquidity describes how readily money can be accessed. An emergency may happen at short notice, so access matters as well as the amount saved. A fund for unpredictable expenses serves a different purpose from savings for a planned purchase.", note: "Emergency savings targets vary with income stability, obligations and circumstances." }
-    ],
-    questions: [
-      { prompt: "What is an emergency fund generally for?", choices: ["Unexpected essential expenses", "Guaranteed investment profits", "An already planned holiday"], correct: 0, explanation: "Emergency savings are for unplanned essential expenses or income interruptions." },
-      { prompt: "₹24,000 in savings and ₹8,000 in monthly essentials covers how many months?", choices: ["2 months", "3 months", "8 months"], correct: 1, explanation: "₹24,000 ÷ ₹8,000 = 3 months at that assumed spending level." },
-      { prompt: "What does liquidity mean?", choices: ["How much money an asset guarantees to earn", "The number of budgets you have", "How readily money can be accessed"], correct: 2, explanation: "Liquidity concerns access to money, not a guaranteed return." }
-    ]
-  },
-  4: {
-    pages: [
-      { heading: "Saving has a purpose.", body: "Saving means setting money aside instead of spending it now. Goals give that money a purpose: a course, a device, a trip, or unexpected costs. A goal becomes easier to measure when it has a target amount and a time frame.", note: "Savings are what you set aside; a savings goal describes what you want to reach." },
-      { heading: "Make a goal measurable.", body: "Meera wants ₹18,000 for a course in six months and has already saved ₹6,000. If she saves an equal amount each month and there is no interest or additional cost, the calculation is straightforward.", example: { label: "Meera's course goal", rows: [["Target", "₹18,000"], ["Already saved", "₹6,000"], ["Remaining", "₹12,000"], ["6 equal monthly contributions", "₹2,000 each"]] }, note: "Monthly amount = remaining target ÷ months remaining." },
-      { heading: "Small contributions still count.", body: "Savings progress is the fraction of your target that you have reached. In the example, Meera starts at one-third of her goal. If her available income changes, the monthly contribution or timeline can change too.", note: "Progress is not the same as money remaining: 50% saved means half the target is still left." }
-    ],
-    questions: [
-      { prompt: "Which detail makes a savings goal easier to measure?", choices: ["A vague intention", "A target amount and timeline", "A random daily expense"], correct: 1, explanation: "A target and timeline make progress and remaining contributions easier to calculate." },
-      { prompt: "Your target is ₹20,000 and you saved ₹8,000. How much is left?", choices: ["₹12,000", "₹28,000", "₹8,000"], correct: 0, explanation: "₹20,000 − ₹8,000 = ₹12,000." },
-      { prompt: "₹5,000 saved toward a ₹10,000 target equals what progress?", choices: ["5%", "10%", "50%"], correct: 2, explanation: "₹5,000 ÷ ₹10,000 × 100 = 50%." }
-    ]
-  },
-  5: {
-    pages: [
-      { heading: "Interest on the starting amount.", body: "Simple interest is calculated on the principal, meaning the original amount. At a fixed simple annual interest rate, the interest for each full year is the same if the principal stays unchanged. It can describe money earned or money owed.", note: "Simple interest = principal × annual rate (as a decimal) × years." },
-      { heading: "Do the maths with ₹10,000.", body: "Suppose ₹10,000 earns simple interest at a hypothetical 5% per year for two years, with no fees, taxes or changes to the principal. Convert 5% to 0.05, then multiply.", example: { label: "Illustrative simple interest", rows: [["Principal", "₹10,000"], ["Interest in year 1", "₹500"], ["Interest in year 2", "₹500"], ["Total amount", "₹11,000"]] }, note: "Interest earned is ₹1,000; total amount includes the original ₹10,000." },
-      { heading: "Interest can work in either direction.", body: "Interest can represent earnings on savings or a cost of borrowing. A stated annual rate by itself does not describe every loan or account: actual charges, repayment schedules, fees and compounding rules may change the outcome.", note: "This example uses fixed simple interest, not a real product quotation." }
-    ],
-    questions: [
-      { prompt: "What does simple interest use as its calculation base?", choices: ["The interest earned last year", "The original principal", "An inflation index"], correct: 1, explanation: "Simple interest uses the original principal rather than accumulated interest." },
-      { prompt: "₹5,000 at 4% simple annual interest for 1 year earns how much?", choices: ["₹200", "₹20", "₹5,200 in interest alone"], correct: 0, explanation: "₹5,000 × 0.04 × 1 = ₹200 in interest." },
-      { prompt: "At a fixed simple rate with unchanged principal, yearly interest is…", choices: ["Always doubled", "Always zero after year one", "The same each year"], correct: 2, explanation: "Each year's interest uses the same principal and fixed rate." }
-    ]
-  },
-  6: {
-    pages: [
-      { heading: "Interest on interest.", body: "Compound interest is calculated on the principal plus previously accumulated interest that remains in the account. With a positive fixed rate and no withdrawals, the amount used for the calculation grows. Compounding can also increase debts.", note: "The timing of compounding matters: annual and monthly compounding can produce different results." },
-      { heading: "Watch the second year.", body: "Imagine a starting amount of ₹10,000 growing at a hypothetical 10% per year, compounded annually, without fees, taxes or withdrawals. In year two, interest is calculated on ₹11,000, not ₹10,000.", example: { label: "Two years of annual compounding", rows: [["Starting amount", "₹10,000"], ["After year 1", "₹11,000"], ["Year 2 interest", "₹1,100"], ["After year 2", "₹12,100"]] }, note: "The total interest is ₹2,100, compared with ₹2,000 under simple interest in the same example." },
-      { heading: "Growth is not a promise.", body: "A compound interest formula models a stated rate and frequency. With annual compounding, the model is principal × (1 + annual rate)^years. Investment values may fluctuate, and returns, fees and taxes can change actual results.", note: "The example demonstrates maths, not a predicted investment return." }
-    ],
-    questions: [
-      { prompt: "What makes compound interest different from simple interest?", choices: ["It always earns 10%", "It never uses the principal", "It can include previously accumulated interest"], correct: 2, explanation: "Compound interest is calculated on principal plus accumulated interest." },
-      { prompt: "₹1,000 grows 10% annually. What is its balance after two full years, assuming annual compounding?", choices: ["₹1,210", "₹1,200", "₹1,100"], correct: 0, explanation: "₹1,000 × 1.10 × 1.10 = ₹1,210." },
-      { prompt: "Does a hypothetical compounding example guarantee an investment return?", choices: ["Yes, for any asset", "No, real investment returns can vary", "Yes, whenever the chart rises"], correct: 1, explanation: "A formula illustrates assumptions. Actual investment returns can differ, including losses." }
-    ]
-  },
-  7: {
-    pages: [
-      { heading: "Same money, different buying power.", body: "Inflation describes a general rise in prices over time. Purchasing power is how much goods or services your money can buy. If prices rise and your money does not grow, it may buy less than before.", note: "Inflation is measured across a basket of goods; individual prices can rise or fall differently." },
-      { heading: "The ₹100 lunch.", body: "Imagine a lunch costing ₹100 today. If its price rises by a hypothetical 6%, it would cost ₹106 after the increase. A ₹100 note still has the same face value, but it buys less of that lunch.", example: { label: "A hypothetical price change", rows: [["Original price", "₹100"], ["Price increase", "₹6"], ["New price", "₹106"]] }, note: "Price increase = original price × percentage increase." },
-      { heading: "Nominal vs real.", body: "Nominal growth is the change in the amount of money. Real growth accounts for price changes. If a balance increases by 5% while prices rise by 5% over the same period, its purchasing power is approximately unchanged under these assumptions.", note: "The exact real growth calculation is (1 + nominal growth) ÷ (1 + inflation) − 1." }
-    ],
-    questions: [
-      { prompt: "What does inflation usually do to purchasing power when money stays unchanged?", choices: ["It reduces purchasing power", "It doubles purchasing power", "It changes the currency symbol"], correct: 0, explanation: "When general prices rise, unchanged money generally buys less." },
-      { prompt: "A ₹200 item rises in price by 10%. What is its new price?", choices: ["₹210", "₹180", "₹220"], correct: 2, explanation: "10% of ₹200 is ₹20; ₹200 + ₹20 = ₹220." },
-      { prompt: "Nominal savings growth and inflation are both 4% over the same period. Under those assumptions, purchasing power is…", choices: ["Exactly doubled", "Unchanged", "Zero"], correct: 1, explanation: "The savings amount and prices increase by the same proportion." }
-    ]
-  },
-  8: {
-    pages: [
-      { heading: "A habit, not a separate investment.", body: "A Systematic Investment Plan (SIP) is a way of investing a chosen amount at regular intervals, commonly into a mutual fund. It describes the method of contributing, not the kind of asset held by the fund.", note: "An SIP is not a guarantee of profit or protection against losses." },
-      { heading: "Units change with the price.", body: "Imagine an SIP contribution of ₹1,000 each month. If a fund unit costs ₹100 in month one and ₹80 in month two, the same contribution buys different numbers of units. Assume no fees or taxes and allow fractional units.", example: { label: "Illustrative purchases", rows: [["Month 1: ₹100 per unit", "10 units"], ["Month 2: ₹80 per unit", "12.5 units"], ["Total contributed", "₹2,000"], ["Total units", "22.5"]] }, note: "Equal contributions buy more units at lower prices and fewer at higher prices." },
-      { heading: "Contributions are not returns.", body: "The current value of an SIP investment depends on the units held and their current price, after applicable charges. The total amount contributed is known, but future market value is not. Even regular investing can lead to losses.", note: "Regular investing alone does not remove market risk." }
-    ],
-    questions: [
-      { prompt: "What does a SIP describe?", choices: ["A guaranteed interest rate", "A method of investing regularly", "A bank loan instalment"], correct: 1, explanation: "A SIP schedules periodic contributions, commonly to a mutual fund." },
-      { prompt: "A ₹500 contribution buys units priced at ₹50. How many units are bought, ignoring charges?", choices: ["10 units", "50 units", "100 units"], correct: 0, explanation: "₹500 ÷ ₹50 = 10 units." },
-      { prompt: "Can the value of an SIP investment fall?", choices: ["No, regular investing prevents loss", "Only if contributions stop", "Yes, the underlying investment may fall in value"], correct: 2, explanation: "SIPs do not eliminate the risk of the underlying mutual fund." }
-    ]
-  },
-  9: {
-    pages: [
-      { heading: "Many people, one pool of money.", body: "A mutual fund pools money from multiple investors and invests according to a stated objective. A fund may hold shares, bonds or other assets. Investors own units of the fund rather than directly owning each underlying holding.", note: "Funds differ in objectives, holdings, risk, fees and investment rules." },
-      { heading: "Meet NAV.", body: "Net asset value (NAV) per unit represents a fund's net assets divided by outstanding units. Suppose a fund unit is valued at ₹50. An illustrative ₹2,000 purchase, ignoring charges, buys 40 units. If the NAV later falls to ₹45, those units are valued at ₹1,800.", example: { label: "Example fund unit values", rows: [["Purchase", "₹2,000"], ["Units at ₹50 each", "40"], ["Later NAV", "₹45"], ["Later value", "₹1,800"]] }, note: "NAV may rise or fall; a change in value is not guaranteed income." },
-      { heading: "A label is only the beginning.", body: "Equity funds generally invest primarily in shares, and debt funds primarily in debt instruments; both carry risks. Diversification spreads exposure across holdings, but does not eliminate the chance of losses. Fees and other fund terms also affect outcomes.", note: "A lower NAV alone does not mean that one fund is cheaper or better than another." }
-    ],
-    questions: [
-      { prompt: "What does a mutual fund do?", choices: ["Guarantees returns for everyone", "Pools investor money and invests according to its objective", "Always invests in one company's shares"], correct: 1, explanation: "A mutual fund pools contributions and holds assets in line with its stated objective." },
-      { prompt: "You own 20 units with NAV of ₹60. What is their illustrative value before charges?", choices: ["₹80", "₹3", "₹1,200"], correct: 2, explanation: "20 × ₹60 = ₹1,200." },
-      { prompt: "Does a diversified fund eliminate all risk?", choices: ["No", "Yes, always", "Only when the NAV is low"], correct: 0, explanation: "Diversification can spread exposure; investment losses remain possible." }
-    ]
-  },
-  10: {
-    pages: [
-      { heading: "Money that takes on risk.", body: "Investing means holding assets with the hope of generating income or growth. Risk is the possibility that outcomes differ from expectations, including losing money. Return is the gain or loss relative to the amount invested.", note: "The possibility of a greater return is not a promise that it will occur." },
-      { heading: "A return can be negative.", body: "Imagine investing ₹5,000 in a hypothetical asset. If its value falls to ₹4,500, the change is a loss of ₹500, or 10% of the original amount, before costs. If the value rises to ₹5,500, the gain is 10%, under the same assumptions.", example: { label: "Illustrative outcomes", rows: [["Starting amount", "₹5,000"], ["Scenario A: final value ₹4,500", "−10%"], ["Scenario B: final value ₹5,500", "+10%"]] }, note: "Return (%) = (ending value − starting value) ÷ starting value × 100, ignoring cash flows and costs." },
-      { heading: "Different goals, different risks.", body: "Time horizon means how long money can remain invested. Diversification spreads exposure, liquidity concerns ease of access, and volatility describes how much value moves over time. These concepts help explain why different assets behave differently.", note: "Actual choices depend on circumstances, product terms and the risks involved; education is not a personalized recommendation." }
-    ],
-    questions: [
-      { prompt: "What is investment risk?", choices: ["The possibility that outcomes differ from expectations", "A guaranteed extra payment", "The price of a single unit only"], correct: 0, explanation: "Risk includes uncertain outcomes and the possibility of losing money." },
-      { prompt: "An asset goes from ₹1,000 to ₹900. What is its return, ignoring fees and cash flows?", choices: ["+10%", "−10%", "−90%"], correct: 1, explanation: "(₹900 − ₹1,000) ÷ ₹1,000 × 100 = −10%." },
-      { prompt: "What does diversification do?", choices: ["Promises a fixed profit", "Removes all market risk", "Spreads exposure across different holdings"], correct: 2, explanation: "Diversification spreads exposure but does not guarantee profit or prevent losses." }
-    ]
-  }
-};
+const isAnimatedLesson = (id?: number) => id !== undefined && [1, 6, 7, 8, 9, 10, 103, 107, 109].includes(id);
 
 type LessonProgress = {
   step: number;
@@ -669,9 +379,22 @@ function Learn() {
   });
   const [activeCategory, setActiveCategory] = useState("All Topics");
   const [search, setSearch] = useState("");
+  const [allLessons, setAllLessons] = useState(false);
+  const [challengeOpen, setChallengeOpen] = useState(false);
+  const [challengeAnswer, setChallengeAnswer] = useState<number | null>(null);
+  const [challenges, setChallenges] = useState<Record<string, boolean>>(() => {
+    try {
+      const data = JSON.parse(localStorage.getItem("money101-cloud-challenges-v1") || "{}");
+      return Object.fromEntries(clouds.filter(c => data?.[c.category] === true).map(c => [c.category, true]));
+    } catch { return {}; }
+  });
+  const [lastLesson, setLastLesson] = useState(() => {
+    try { return Number(localStorage.getItem("money101-last-lesson-v1")); } catch { return 0; }
+  });
   const [selectedLesson, setSelectedLesson] = useState<Lesson | null>(null);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const libraryRef = useRef<HTMLElement>(null);
+  const libraryTitleRef = useRef<HTMLHeadingElement>(null);
 
   const [progress, setProgress] = useState<LearningProgress>(loadProgress);
   const [financialActivity, setFinancialActivity] = useState<ActivityData>(readFinancialActivity);
@@ -688,29 +411,29 @@ function Learn() {
   const stepHeadingRef = useRef<HTMLHeadingElement>(null);
 
   const completedCount = lessons.filter((lesson) => progress[lesson.id]?.completed).length;
-  const featured = lessons.find((lesson) => progress[lesson.id] && !progress[lesson.id].completed)
-    ?? lessons.find((lesson) => !progress[lesson.id]?.completed) ?? lessons[0];
+  const activeCloud = clouds.find(cloud => cloud.category === activeCategory);
+  const lastCloud = clouds.find(cloud => cloud.ids.includes(lastLesson));
+  const featured = lessons.find(lesson => lesson.id === lastLesson && progress[lesson.id] && !progress[lesson.id].completed)
+    ?? lessons.find(lesson => lastCloud?.ids.includes(lesson.id) && !progress[lesson.id]?.completed)
+    ?? lessons.find(lesson => progress[lesson.id] && !progress[lesson.id].completed)
+    ?? lessons.find(lesson => !progress[lesson.id]?.completed) ?? lessons[0];
   const activeProgress = selectedLesson ? progress[selectedLesson.id] ?? freshProgress() : freshProgress();
   const activeContent = selectedLesson ? lessonContent[selectedLesson.id] : null;
   const currentStep = activeProgress.step;
   const activeQuestion = currentStep >= 3 && currentStep < 6 ? activeContent?.questions[currentStep - 3] : null;
   const checkedAnswer = currentStep >= 3 && currentStep < 6 ? activeProgress.answers[currentStep - 3] : null;
   const currentScore = activeContent?.questions.filter((q, i) => activeProgress.answers[i] === q.correct).length ?? 0;
+  const currentCloud = clouds.find(cloud => cloud.ids.includes(selectedLesson?.id ?? 0));
   const nextLesson = selectedLesson
-    ? [...lessons.filter((lesson) => lesson.id > selectedLesson.id), ...lessons.filter((lesson) => lesson.id < selectedLesson.id)]
-        .find((lesson) => !progress[lesson.id]?.completed)
+    ? [...lessons.filter(lesson => currentCloud?.ids.includes(lesson.id)), ...lessons]
+        .find(lesson => lesson.id !== selectedLesson.id && !progress[lesson.id]?.completed)
     : undefined;
-  const lessonAction = (id: number) => progress[id]?.completed ? "Review lesson" : progress[id] ? "Resume lesson" : "Start lesson";
 
   const searchTerm = search.trim().toLowerCase();
-  const filteredLessons = lessons.filter((lesson) => {
-    const matchesCategory =
-      activeCategory === "All Topics" || lesson.category === activeCategory;
-    const matchesSearch =
-      lesson.title.toLowerCase().includes(searchTerm) ||
-      lesson.description.toLowerCase().includes(searchTerm) ||
-      lesson.category.toLowerCase().includes(searchTerm);
-    return matchesCategory && matchesSearch;
+  const filteredLessons = lessons.filter(lesson => {
+    if (searchTerm) return [lesson.title, lesson.description, lesson.category,
+      ...lessonContent[lesson.id].pages.map(page => page.term?.word ?? "")].some(value => value.toLowerCase().includes(searchTerm));
+    return allLessons || (activeCloud?.ids.includes(lesson.id) ?? false);
   });
 
   // Native dialogs support keyboard focus, Escape and dismissal.
@@ -722,7 +445,12 @@ function Learn() {
   }, [selectedLesson]);
 
   useEffect(() => {
-    try { localStorage.setItem(progressKey, JSON.stringify(progress)); } catch { /* In-memory progress still works. */ }
+    try {
+      const stored = JSON.parse(localStorage.getItem(progressKey) || "{}");
+      localStorage.setItem(progressKey, JSON.stringify({ ...(stored && typeof stored === "object" && !Array.isArray(stored) ? stored : {}), ...progress }));
+    } catch {
+      try { localStorage.setItem(progressKey, JSON.stringify(progress)); } catch { /* In-memory progress still works. */ }
+    }
   }, [progress]);
 
   useEffect(() => {
@@ -731,6 +459,13 @@ function Learn() {
       stepHeadingRef.current?.focus({ preventScroll: true });
     }
   }, [selectedLesson, currentStep]);
+
+  useEffect(() => {
+    try { localStorage.setItem("money101-cloud-challenges-v1", JSON.stringify(challenges)); } catch { /* In-memory progress still works. */ }
+  }, [challenges]);
+  useEffect(() => {
+    try { localStorage.setItem("money101-last-lesson-v1", String(lastLesson)); } catch { /* In-memory progress still works. */ }
+  }, [lastLesson]);
 
   // The dashboard saves independently. Refresh on focus and storage changes
   // without persisting, mutating, or transmitting any financial records.
@@ -771,10 +506,15 @@ function Learn() {
   function chooseTopic(category: string) {
     setActiveCategory(category);
     setSearch("");
-    libraryRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    setAllLessons(false);
+    setChallengeOpen(false);
+    setChallengeAnswer(null);
+    libraryRef.current?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+    requestAnimationFrame(() => libraryTitleRef.current?.focus({ preventScroll: true }));
   }
 
   function openLesson(lesson: Lesson, connected = false) {
+    setLastLesson(lesson.id);
     setFromActivity(connected);
     setShowPersonal(connected || (progress[lesson.id]?.step === 1 && hasPersonalExample(lesson.id, summary)));
     setProgress((previous) => previous[lesson.id] ? previous : { ...previous, [lesson.id]: freshProgress() });
@@ -823,7 +563,7 @@ function Learn() {
     setSelectedLesson(null);
   }
 
-  const personalSection = selectedLesson && (currentStep < 3 || currentStep === 6 || fromActivity) ? (
+  const personalSection = selectedLesson && selectedLesson.id <= 10 && (currentStep < 3 || currentStep === 6 || fromActivity) ? (
     <div className={`personal-area ${fromActivity ? "at-top" : ""}`}>
       <button type="button" className="personal-toggle" aria-expanded={showPersonal} aria-controls="personal-lesson-context" onClick={() => setShowPersonal((shown) => !shown)}>
         <span><Wallet size={19} /> {selectedLesson.id >= 8 ? "How this relates to the tracker" : "Connect to my money"}</span>
@@ -881,6 +621,12 @@ function Learn() {
         .reader-track span.current { background:#e3f17e; border-color:#71823a; }
         .reader-caption { display:flex; justify-content:space-between; gap:8px; color:var(--learn-muted); font-size:12px; font-weight:700; }
         .reader-body { padding:27px 0 23px; }
+        .ci-story-reader { scroll-padding-bottom:100px; }
+        .ci-reader-read { padding-bottom:0; }
+        .ci-reader-read .reader-body { padding-top:19px; padding-bottom:15px; }
+        .ci-reader-read .reader-note { margin-top:15px; padding:13px 14px; }
+        .ci-reader-read .reader-actions { position:sticky; bottom:0; z-index:10; margin-inline:-30px; padding:12px 30px; background:var(--learn-surface); box-shadow:0 -5px 12px color-mix(in srgb,var(--learn-surface) 88%,transparent); }
+        @media(max-width:540px) { .ci-reader-read .reader-actions { margin-inline:-16px; padding:9px 16px; gap:6px; }.ci-reader-read .reader-saved { font-size:10px; line-height:1.2; } }
         .reader-heading { font-size:clamp(24px,4.4vw,34px); font-weight:850; line-height:1.13; letter-spacing:-.045em; }
         .reader-heading:focus { outline:none; }
         .reader-prose { margin:15px 0 0; color:var(--learn-ink); font-size:16px; line-height:1.7; }
@@ -1014,6 +760,123 @@ function Learn() {
           .activity-dashboard-link { width:100%; justify-content:center; }
           .personal-context { padding:13px; }
         }
+        .sky-main button:focus-visible,.sky-main a:focus-visible,.sky-main summary:focus-visible,.sky-word summary:focus-visible { outline:3px solid var(--learn-accent); outline-offset:3px; }
+        .sky-intro { display:flex; justify-content:space-between; align-items:flex-end; gap:20px; margin-bottom:23px; }
+        .sky-kicker { display:flex; align-items:center; gap:7px; font-size:10px; font-weight:850; letter-spacing:.11em; text-transform:uppercase; }
+        .sky-intro .sky-kicker { color:var(--learn-accent); margin-bottom:9px; }
+        .sky-intro h1 { font-size:clamp(31px,5vw,56px); letter-spacing:-.055em; line-height:1.04; font-weight:850; }
+        .sky-intro h1 span { display:block; font-family:Georgia,serif; font-style:italic; color:var(--learn-heading-accent); }
+        .sky-subtitle { margin-top:9px; font-size:13px; color:var(--learn-muted); }
+        .sky-total { flex:0 0 125px; font-size:12px; color:var(--learn-muted); font-weight:700; text-align:right; }
+        .sky-total-number { display:block; color:var(--learn-ink); font-size:36px; line-height:1.05; font-weight:850; letter-spacing:-.05em; }
+        .sky-total-number small { font-size:21px; color:var(--learn-muted); }
+        .sky-progress { background:#26352824; height:6px; border-radius:100px; overflow:hidden; margin-top:8px; }
+        .sky-progress i { display:block; border-radius:inherit; background:#315c43; height:100%; transition:width .45s ease; }
+        .sky-total .sky-progress { background:var(--learn-border); }
+        .sky-total .sky-progress i { background:var(--learn-accent); }
+        .sky-continue { width:100%; display:flex; gap:16px; align-items:center; text-align:left; padding:17px 20px; background:#e3f17e; color:#263528; border:1.5px solid #263528; border-radius:18px; box-shadow:0 4px 0 #263528; transition:transform .18s ease; }
+        .sky-continue:hover { transform:translateY(-2px); }
+        .sky-play { display:grid; place-items:center; background:#263528; color:#fff; width:48px; height:48px; flex-shrink:0; border-radius:50%; }
+        .sky-continue-copy { display:grid; gap:3px; flex:1; min-width:0; }
+        .sky-continue-copy strong { font-size:clamp(19px,3vw,25px); line-height:1.15; letter-spacing:-.035em; }
+        .sky-continue-copy>span:last-child { font-size:12px; color:#435045; }
+        .sky-continue-end { display:flex; gap:7px; align-items:center; font-size:12px; font-weight:750; flex-shrink:0; }
+        .sky-continue-end>svg:last-child { margin-left:6px; }
+        .sky-activity { margin-top:18px; padding:14px 17px; border-radius:18px; }
+        .sky-activity .activity-heading { align-items:center; margin:0 0 8px; gap:8px; flex-direction:row; }
+        .sky-activity .activity-heading h2 { font-size:15px; display:flex; gap:7px; align-items:center; letter-spacing:-.025em; }
+        .sky-activity .activity-heading h2 svg { flex-shrink:0; color:var(--learn-accent); }
+        .sky-activity .activity-month { flex:0 0 150px; }
+        .sky-activity .activity-month select { min-height:36px; font-size:12px; }
+        .sky-activity-link { display:flex; width:100%; gap:12px; align-items:center; justify-content:space-between; text-align:left; padding:9px 0; font-size:13px; }
+        .sky-activity-link>span:first-child { display:grid; gap:3px; min-width:0; }
+        .sky-activity-link strong,.sky-activity-link small { overflow-wrap:anywhere; }
+        .sky-activity-link small { color:var(--learn-muted); line-height:1.45; font-size:12px; }
+        .sky-activity-link>span:last-child,.sky-activity-link>a { display:flex; gap:5px; align-items:center; color:var(--learn-accent); font-weight:800; flex-shrink:0; }
+        .sky-activity-link:hover>span:last-child,.sky-activity-link>a:hover { text-decoration:underline; }
+        .sky-more { color:var(--learn-muted); font-size:12px; }
+        .sky-more summary { cursor:pointer; font-weight:700; width:fit-content; padding:5px 0; }
+        .sky-more p { line-height:1.55; margin:3px 0 5px; }
+        .sky-privacy { font-size:11px; }
+        .sky-library { margin-top:29px; scroll-margin-top:16px; }
+        .sky-library-heading { display:flex; align-items:flex-end; justify-content:space-between; gap:15px; margin-bottom:15px; }
+        .sky-library-heading h2 { font-size:clamp(24px,3vw,30px); font-weight:850; letter-spacing:-.04em; line-height:1.1; }
+        .sky-library-heading p { margin-top:5px; color:var(--learn-muted); font-size:13px; }
+        .sky-library-controls { display:flex; gap:12px; align-items:center; }
+        .sky-search { display:flex; align-items:center; gap:8px; padding:9px 12px; background:var(--learn-surface); border:1px solid var(--learn-border); border-radius:12px; color:var(--learn-muted); min-width:0; max-width:250px; }
+        .sky-search:focus-within { border-color:var(--learn-accent); outline:1px solid var(--learn-accent); }
+        .sky-search input { background:transparent; outline:none; min-width:0; width:100%; color:var(--learn-ink); font-size:13px; }
+        .sky-search input::-webkit-search-cancel-button { display:none; }
+        .sky-text-link { color:var(--learn-accent); font-weight:800; font-size:12px; white-space:nowrap; text-decoration:underline; text-underline-offset:3px; min-height:32px; }
+        .sky-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:15px; }
+        .sky-cloud { display:flex; flex-direction:column; border:1.5px solid #263528; border-radius:22px; overflow:hidden; text-align:left; color:#263528; box-shadow:0 3px 0 #263528; min-width:0; transition:transform .2s ease,box-shadow .2s ease; }
+        .sky-cloud:hover { transform:translateY(-4px); box-shadow:0 7px 0 #263528; }
+        .sky-art { position:relative; height:116px; display:grid; place-items:center; width:100%; overflow:hidden; border-bottom:1px solid #26352830; isolation:isolate; }
+        .sky-orbit { position:absolute; inset:12px 20% -30px; border:1px dashed #26352865; border-radius:50%; transform:rotate(-12deg); }
+        .sky-star { position:absolute; font-size:22px; z-index:1; color:#263528; }
+        .star-one { left:13%; top:15%; }
+        .star-two { right:13%; top:48%; font-size:25px; }
+        .sky-illustration { width:114px; height:82px; display:grid; place-items:center; position:relative; z-index:2; }
+        .sky-puff { position:absolute; bottom:9px; width:114px; height:46px; background:#fffdf2; border-radius:50px; border:2px solid #263528; box-shadow:3px 4px 0 #263528; }
+        .sky-puff::before,.sky-puff::after { position:absolute; content:""; background:inherit; border:2px solid #263528; border-bottom:0; }
+        .sky-puff::before { width:55px; height:51px; border-radius:50% 50% 0 0; top:-29px; left:19px; transform:rotate(-8deg); }
+        .sky-puff::after { width:42px; height:39px; border-radius:50% 50% 0 0; top:-15px; right:7px; transform:rotate(12deg); }
+        .sky-cloud-icon { z-index:2; transform:rotate(-8deg) translateY(3px); display:grid; place-items:center; }
+        .sky-mist { position:absolute; inset:0; z-index:3; background:radial-gradient(ellipse at 15% 75%,#f8f8ef 4%,transparent 65%),radial-gradient(ellipse at 95% 18%,#faf7ef 8%,transparent 58%),#faf7ef25; backdrop-filter:blur(1px); transition:opacity .55s; pointer-events:none; }
+        .sky-cleared-icon { position:absolute; z-index:4; right:10px; top:10px; border-radius:50%; width:32px; height:32px; display:grid; place-items:center; background:#315c43; color:#fff; }
+        .sky-cloud-copy { display:flex; flex:1; flex-direction:column; padding:13px 14px 15px; width:100%; }
+        .sky-cloud-copy h3 { font-weight:850; font-size:clamp(17px,2.3vw,22px); letter-spacing:-.03em; line-height:1.14; }
+        .sky-cloud-copy>p:not(.sky-cloud-next) { font-size:12px; line-height:1.4; margin:5px 0 12px; color:#435045; }
+        .sky-cloud-status { margin-top:auto; display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:12px; font-weight:850; }
+        .sky-cloud-next { margin-top:7px; font-size:10px; color:#435045; line-height:1.4; }
+        .sky-open { background:var(--learn-surface); border:1px solid var(--learn-border); border-radius:22px; padding:17px; }
+        .sky-back { display:flex; align-items:center; gap:7px; font-weight:800; color:var(--learn-accent); font-size:13px; margin-bottom:13px; min-height:36px; }
+        .sky-open-banner { color:#263528; display:flex; flex-wrap:wrap; gap:13px; align-items:center; border:1px solid #263528; padding:15px; border-radius:15px; }
+        .sky-open-banner>div:nth-child(2) { flex:1; }
+        .sky-open-banner strong { font-size:19px; font-weight:850; }
+        .sky-open-banner p { font-size:12px; }
+        .sky-open-banner .sky-progress { width:100%; margin:0; }
+        .sky-list { display:flex; flex-direction:column; gap:7px; margin-top:13px; }
+        .sky-lesson-row { display:flex; align-items:center; text-align:left; gap:12px; padding:13px; border:1px solid var(--learn-border); border-radius:13px; min-width:0; }
+        .sky-lesson-row:hover,.sky-next-row { background:var(--learn-soft); border-color:var(--learn-accent); }
+        .sky-row-icon { flex-shrink:0; color:var(--learn-accent); }
+        .sky-row-copy { flex:1; display:grid; gap:3px; min-width:0; }
+        .sky-row-copy strong { font-size:15px; line-height:1.2; }
+        .sky-row-copy small { color:var(--learn-muted); font-size:12px; line-height:1.4; }
+        .sky-next-tag { color:var(--learn-accent); font-size:11px; font-weight:850; }
+        .sky-row-end { display:flex; gap:7px; align-items:center; font-size:11px; font-weight:800; color:var(--learn-accent); flex-shrink:0; }
+        .sky-challenge { border:1px dashed var(--learn-border); border-radius:13px; margin-top:13px; overflow:hidden; }
+        .sky-challenge-toggle { display:flex; gap:12px; padding:14px; align-items:center; width:100%; text-align:left; color:var(--learn-accent); }
+        .sky-challenge-toggle>span { display:grid; flex:1; gap:2px; }
+        .sky-challenge-toggle small { color:var(--learn-muted); font-size:11px; }
+        .sky-challenge-body { padding:0 15px 15px; font-size:14px; line-height:1.6; }
+        .sky-challenge-choices { display:grid; gap:8px; margin:11px 0; }
+        .sky-challenge-choices button { text-align:left; border:1px solid var(--learn-border); padding:10px 13px; border-radius:10px; background:var(--learn-bg); }
+        .sky-challenge-choices button:not(:disabled):hover { border-color:var(--learn-accent); }
+        .sky-challenge-choices button.sky-correct { background:#c6e9d5; color:#263528; border-color:#315c43; }
+        .sky-challenge-choices button.sky-incorrect { background:#ffd4bc; color:#263528; border-color:#a76535; }
+        .sky-no-results { color:var(--learn-muted); text-align:center; padding:20px; }
+        .sky-footer { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; border-top:1px solid var(--learn-border); margin-top:27px; padding-top:15px; color:var(--learn-muted); font-size:12px; }
+        .sky-footer a { display:flex; gap:6px; align-items:center; color:var(--learn-accent); font-weight:800; }
+        .sky-word { margin-top:15px; background:var(--learn-soft); padding:11px 13px; border-radius:12px; border:1px solid var(--learn-border); }
+        .sky-word summary { cursor:pointer; color:var(--learn-accent); font-weight:800; font-size:14px; }
+        .sky-word summary span { font-size:11px; font-weight:650; margin-left:6px; }
+        .sky-word p { font-size:14px; margin-top:8px; line-height:1.55; }
+        .sky-teachback { text-align:left; margin-top:16px; border:1px solid var(--learn-border); border-radius:12px; padding:13px; background:var(--learn-soft); font-size:14px; }
+        .sky-teachback strong { display:block; margin-bottom:6px; color:var(--learn-accent); }
+        .sky-source { text-align:left; font-size:12px; color:var(--learn-muted); margin-top:16px; }
+        .sky-source summary { cursor:pointer; font-weight:750; }
+        .sky-source a { display:inline-block; margin-top:8px; color:var(--learn-accent); text-decoration:underline; overflow-wrap:anywhere; }
+        @media(max-width:720px) { .sky-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; } .sky-art { height:96px; } .sky-library-heading { align-items:stretch; flex-direction:column; gap:12px; } .sky-search { max-width:none; flex:1; } }
+        @media(max-width:560px) {
+          .money101-learn>header>div { padding:12px 16px; gap:8px; }
+          .money101-learn>header nav { flex:1 1 100%; justify-content:space-between; gap:4px; }
+          .money101-learn>header nav>a,.money101-learn>header nav>span { padding:8px 5px; gap:4px; font-size:12px; }
+          .money101-learn>header nav>button { height:36px; min-width:36px; padding:5px; }
+          .money101-learn>header nav svg { width:16px; }
+        }
+        @media(max-width:440px) { .sky-intro { gap:7px; align-items:flex-end; } .sky-total { flex:0 0 75px; font-size:10px; } .sky-total-number { font-size:29px; } .sky-total-number small { font-size:16px; } .sky-continue { padding:13px 11px; gap:9px; } .sky-play { width:34px; height:34px; } .sky-play svg { width:20px; } .sky-continue-end { flex-direction:column; gap:3px; font-size:10px; } .sky-continue-end>svg:last-child { display:none; } .sky-activity { padding:12px; } .sky-activity .activity-heading h2 { font-size:13px; } .sky-activity .activity-month { flex-basis:118px; } .sky-activity-link { align-items:flex-start; gap:7px; } .sky-activity-link>a { font-size:11px; flex-shrink:1; } .sky-cloud-copy { padding:10px; } .sky-cloud-copy>p:not(.sky-cloud-next) { font-size:11px; } .sky-cloud-next { font-size:10px; } .sky-art { height:86px; } .sky-illustration { transform:scale(.8); } .sky-open { padding:10px; } .sky-lesson-row { padding:10px; gap:8px; } .sky-row-end>svg { width:14px; } .sky-row-copy strong { font-size:14px; } }
+        @media(prefers-reduced-motion:reduce) { .money101-learn *, .money101-learn *::before, .money101-learn *::after { animation:none !important; transition:none !important; scroll-behavior:auto !important; } }
       `}</style>
       {/* Keep the existing dashboard route and Money 101 logo. */}
       <header className="border-b border-[color:var(--learn-border)] bg-[var(--learn-surface)]">
@@ -1051,258 +914,153 @@ function Learn() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-[1180px] px-5 pb-10 pt-8 sm:px-8 sm:pt-12">
-        <section className="mb-7 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+      <main className="sky-main mx-auto max-w-[1120px] px-4 pb-10 pt-7 sm:px-8 sm:pt-10">
+        <section className="sky-intro">
           <div>
-            <p className="mb-3 flex items-center gap-2 text-xs font-extrabold uppercase tracking-widest text-[color:var(--learn-accent)]">
-              <GraduationCap size={19} />
-              The Money Class
-            </p>
-            <h1 className="text-[clamp(2.65rem,6vw,4.7rem)] font-extrabold leading-[1.02] tracking-tight">
-              Money school.
-              <span className="block font-serif italic text-[color:var(--learn-heading-accent)]">
-                Minus the boring.
-              </span>
-            </h1>
+            <p className="sky-kicker"><GraduationCap size={17} /> THE MONEY CLASS</p>
+            <h1>Money school.<span> Minus the boring.</span></h1>
+            <p className="sky-subtitle">Find your way through money, one little cloud at a time.</p>
           </div>
-          <p className="max-w-[270px] text-sm leading-6 text-[color:var(--learn-muted)] sm:pb-1 sm:text-base">
-            Small lessons. Everyday examples. A little more confidence with every rupee.
-          </p>
-        </section>
-
-        {/* Featured topic and quick course overview */}
-        <section className="grid gap-4 md:grid-cols-[minmax(0,1.75fr)_minmax(0,1fr)]">
-          <div className="relative flex min-h-[280px] items-center overflow-hidden rounded-3xl border-2 border-[#263528] bg-[#e3f17e] p-5 text-[#263528] shadow-[0_5px_0_#263528] sm:p-8">
-            <div className="relative z-10 w-[66%] sm:w-[60%]">
-              <p className="mb-4 text-xs font-extrabold uppercase tracking-widest">
-                {completedCount === lessons.length ? "Look how far you came" : progress[featured.id] ? "Pick up where you left off" : "Start here"}
-              </p>
-              <h2 className="text-3xl font-extrabold leading-tight tracking-tight sm:text-4xl">
-                {featured.title}
-              </h2>
-              <p className="mt-3 max-w-[280px] text-sm leading-6 text-[#3f5433]">
-                {featured.description}
-              </p>
-              <button
-                type="button"
-                onClick={() => openLesson(featured)}
-                className="mt-5 inline-flex items-center gap-2 rounded-xl border border-[#263528] bg-[#263528] px-4 py-3 text-sm font-bold text-white transition hover:-translate-y-0.5 hover:bg-[#3b5941] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#263528]"
-              >
-                {lessonAction(featured.id)} <ArrowRight size={18} />
-              </button>
-              <p className="mt-4 flex items-center gap-2 text-xs font-semibold">
-                <Clock size={15} /> {featured.time} · {featured.level}
-              </p>
-            </div>
-            {/* Original rupee illustration, built from simple CSS shapes. */}
-            <div className="pointer-events-none absolute inset-y-0 right-0 w-[34%] overflow-hidden sm:w-[40%]" aria-hidden="true">
-              <div className="absolute right-0 top-1/2 h-28 w-28 -translate-y-1/2 rotate-[-12deg] rounded-full border-2 border-dashed border-[#74823b] sm:right-3 sm:h-48 sm:w-48" />
-              <div className="absolute right-4 top-[28%] grid h-[72px] w-[72px] rotate-[-12deg] place-items-center rounded-full border-[3px] border-[#263528] bg-[#ffbd72] font-serif text-5xl font-bold shadow-[4px_5px_0_#263528,inset_0_0_0_5px_#ffe3a3] sm:right-9 sm:top-[20%] sm:h-32 sm:w-32 sm:text-7xl">
-                ₹
-              </div>
-              <div className="absolute right-1 top-[59%] grid h-16 w-14 rotate-[12deg] place-items-center rounded-lg border-2 border-[#263528] bg-[#ded3fa] px-1 text-center text-[10px] font-extrabold leading-tight shadow-[3px_3px_0_#263528] sm:right-4 sm:h-24 sm:w-20 sm:text-sm">
-                <span>✦<br />little by little.</span>
-              </div>
-              <span className="absolute right-4 top-5 text-2xl font-bold sm:right-7 sm:top-8 sm:text-4xl">✳</span>
-            </div>
-          </div>
-
-          <div className="rounded-3xl border border-[color:var(--learn-border)] bg-[var(--learn-surface)] p-6 sm:p-7">
-            <div className="flex items-center justify-between gap-3">
-              <h2 className="text-lg font-extrabold">Your learning library</h2>
-              <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-[#f8e59a] text-[#263528]">
-                <BookOpen size={23} />
-              </span>
-            </div>
-            <p className="mt-5 text-5xl font-extrabold tracking-tight">
-              {completedCount}<span className="ml-1 text-2xl text-[color:var(--learn-muted)]">/ {lessons.length} complete</span>
-            </p>
-            <p className="mt-3 text-sm leading-6 text-[color:var(--learn-muted)]">
-              {completedCount === lessons.length ? "You completed every lesson. Return whenever you want a refresher." : "Learn at your own pace. Each completed knowledge check fills your progress bar."}
-            </p>
-            <div className="mt-4 h-2.5 overflow-hidden rounded-full bg-[var(--learn-subtle)]" role="progressbar" aria-label="Completed lessons" aria-valuemin={0} aria-valuemax={lessons.length} aria-valuenow={completedCount}>
-              <div className="h-full rounded-full bg-[var(--learn-accent)] transition-all" style={{ width: `${completedCount / lessons.length * 100}%` }} />
-            </div>
-            <button
-              type="button"
-              onClick={() => chooseTopic("All Topics")}
-              className="mt-5 inline-flex items-center gap-2 text-sm font-extrabold text-[color:var(--learn-accent)] hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[color:var(--learn-accent)]"
-            >
-              Browse all topics <ArrowRight size={18} />
-            </button>
+          <div className="sky-total" aria-label={`${completedCount} of ${lessons.length} lessons completed`}>
+            <span className="sky-total-number">{completedCount}<small>/{lessons.length}</small></span>
+            <span>lessons cleared</span>
+            <div className="sky-progress"><i style={{ width: `${completedCount / lessons.length * 100}%` }} /></div>
           </div>
         </section>
 
-        {/* Four clickable learning paths */}
-        <section className="mt-9" aria-label="Learning paths">
-          <h2 className="mb-4 text-2xl font-extrabold tracking-tight">Choose your path</h2>
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-            {topics.map((topic) => {
-              const TopicIcon = topic.icon;
-              const pathLessons = lessons.filter((lesson) => lesson.category === topic.category);
-              const count = pathLessons.length;
-              const done = pathLessons.filter((lesson) => progress[lesson.id]?.completed).length;
-              return (
-                <button
-                  type="button"
-                  key={topic.category}
-                  aria-pressed={activeCategory === topic.category}
-                  onClick={() => chooseTopic(topic.category)}
-                  className={`group flex min-h-[174px] flex-col rounded-2xl border-2 border-[#263528] p-4 text-left text-[#263528] shadow-[0_3px_0_#263528] transition hover:-translate-y-1 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[color:var(--learn-accent)] sm:p-5 ${topic.color} ${activeCategory === topic.category ? "ring-2 ring-[color:var(--learn-accent)] ring-offset-2 ring-offset-[color:var(--learn-bg)]" : ""}`}
-                >
-                  <div className="flex w-full items-center justify-between">
-                    <span className="text-2xl leading-none" aria-hidden="true">{topic.symbol}</span>
-                    <TopicIcon size={23} />
-                  </div>
-                  <h3 className="mt-4 text-base font-extrabold leading-tight tracking-tight sm:text-xl">
-                    {topic.title}
-                  </h3>
-                  <p className="mt-2 text-xs leading-5 text-[#435045]">{topic.description}</p>
-                  <span className="mt-auto flex items-center justify-between gap-1 pt-4 text-xs font-extrabold">
-                    {done}/{count} complete <ArrowRight size={16} className="transition-transform group-hover:translate-x-1" />
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-        </section>
+        <button type="button" className="sky-continue" onClick={() => openLesson(featured)}>
+          <span className="sky-play"><ArrowRight size={25} /></span>
+          <span className="sky-continue-copy">
+            <span className="sky-kicker">{completedCount === lessons.length ? "All lessons cleared · revisit" : progress[featured.id] && !progress[featured.id].completed ? "Pick up where you left off" : "Continue · your next step"}</span>
+            <strong>{featured.title}</strong>
+            <span>{featured.description}{isAnimatedLesson(featured.id) ? " · Interactive story" : ""}</span>
+          </span>
+          <span className="sky-continue-end"><Clock size={15} /> {featured.time}<ArrowRight size={20} /></span>
+        </button>
 
-        <section className="m101-activity-home" aria-labelledby="activity-title">
+        <section className="m101-activity-home sky-activity" aria-labelledby="activity-title">
           <div className="activity-heading">
-            <div>
-              <h2 id="activity-title">Learn from your own money.</h2>
-              <p>Small lessons connected to the records in your dashboard.</p>
-            </div>
-            <label className="personal-select-label activity-month">Activity month
+            <div><h2 id="activity-title"><Wallet size={20} /> Learn from your own money.</h2></div>
+            <label className="personal-select-label activity-month"><span className="sr-only">Activity month</span>
               <select aria-label="Activity month" value={activityMonth} onChange={(event) => setActivityMonth(event.target.value)}>
-                {availableMonths.map((month) => <option key={month} value={month}>{monthName(month)}</option>)}
+                {availableMonths.map((month) => <option key={month} value={month}>{new Date(month + "-01T00:00:00Z").toLocaleDateString("en-IN", { month: "short", year: "numeric", timeZone: "UTC" })}</option>)}
               </select>
             </label>
           </div>
           {activitySuggestions.length ? (
-            <div className="activity-suggestions">
-              {activitySuggestions.map((idea) => {
-                const lesson = lessons.find((item) => item.id === idea.lessonId)!;
-                const Icon = lesson.icon;
-                return (
-                  <button key={idea.lessonId} type="button" className="activity-suggestion" style={{ background: idea.color }} onClick={() => openLesson(lesson, true)}>
-                    <div className="activity-suggestion-icon"><Icon size={21} /></div>
-                    <h3>{idea.reason}</h3>
-                    <p>{idea.detail}</p>
-                    <span>{progress[idea.lessonId]?.completed ? "Revisit" : "Explore"}: {lesson.title} <ArrowRight size={17} /></span>
-                  </button>
-                );
-              })}
-            </div>
-          ) : (
-            <div className="activity-empty">
-              <div className="activity-empty-icon"><Wallet size={25} /></div>
-              <div><h3>Make the first connection.</h3><p>No personal activity is available to connect for this month yet. Log your own transactions, set a budget or create a savings goal to see relevant examples here.</p></div>
-              <Link to="/dashboard" className="activity-dashboard-link">Open dashboard <ArrowRight size={17} /></Link>
-            </div>
-          )}
-          <p className="activity-source-note">Uses recorded amounts in this browser, not a connected bank account. Transactions and budgets follow the selected month; savings goals show their current recorded state.{financialActivity.starterCount > 0 ? " Recognizable dashboard starter entries are excluded. Dashboard totals may still include them." : ""}{financialActivity.skipped > 0 || financialActivity.unavailable ? " Some invalid or unreadable records were skipped." : ""}</p>
-        </section>
-
-        <section ref={libraryRef} id="lesson-library" className="mt-10 scroll-mt-6">
-          <div className="mb-5 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-            <div>
-              <h2 className="text-2xl font-extrabold tracking-tight sm:text-3xl">Explore lessons</h2>
-              <p className="mt-1 text-sm text-[color:var(--learn-muted)]">Find a topic that fits your money questions.</p>
-            </div>
-            <label className="flex w-full items-center gap-3 rounded-xl border border-[color:var(--learn-border)] bg-[var(--learn-surface)] px-4 py-3 text-[color:var(--learn-muted)] focus-within:border-[color:var(--learn-accent)] sm:w-[280px]">
-              <Search size={19} className="shrink-0" />
-              <input
-                aria-label="Search lessons"
-                type="search"
-                value={search}
-                onChange={(event) => setSearch(event.target.value)}
-                placeholder="Search lessons..."
-                className="min-w-0 flex-1 bg-transparent text-sm text-[color:var(--learn-ink)] outline-none"
-              />
-              {search && (
-                <button type="button" aria-label="Clear search" onClick={() => setSearch("")} className="rounded p-1 hover:bg-[var(--learn-soft)]">
-                  <X size={16} />
-                </button>
+            <>
+              <button type="button" className="sky-activity-link" onClick={() => openLesson(lessons.find(l => l.id === activitySuggestions[0].lessonId)!, true)}>
+                <span><strong>{activitySuggestions[0].reason}</strong><small>{activitySuggestions[0].detail}</small></span>
+                <span>Explore <ArrowRight size={17} /></span>
+              </button>
+              {activitySuggestions.length > 1 && (
+                <details className="sky-more"><summary>More connections</summary>
+                  {activitySuggestions.slice(1).map(idea => <button type="button" className="sky-activity-link" key={idea.lessonId} onClick={() => openLesson(lessons.find(l => l.id === idea.lessonId)!, true)}><span><strong>{idea.reason}</strong><small>{idea.detail}</small></span><span>Explore <ArrowRight size={17} /></span></button>)}
+                </details>
               )}
-            </label>
+            </>
+          ) : (
+            <div className="sky-activity-link sky-activity-empty"><span><strong>Make your first connection.</strong><small>Record a purchase or goal to see how a lesson relates to it.</small></span><Link to="/dashboard">Open dashboard <ArrowRight size={17} /></Link></div>
+          )}
+          <details className="sky-more sky-privacy"><summary>About your activity</summary><p>Uses amounts recorded on this device, not a connected bank account. Transactions and budgets follow the selected month; savings goals show their current recorded state.{financialActivity.starterCount > 0 ? " Recognizable dashboard starter entries are excluded." : ""}{financialActivity.skipped > 0 || financialActivity.unavailable ? " Invalid or unreadable records were skipped." : ""}</p></details>
+        </section>
+
+        <section ref={libraryRef} id="lesson-library" className="sky-library">
+          <div className="sky-library-heading">
+            <div>
+              <h2 ref={libraryTitleRef} tabIndex={-1}>{searchTerm ? "Search results" : activeCategory === "All Topics" ? allLessons ? "All lessons" : "Your learning sky" : activeCloud?.title}</h2>
+              <p>{searchTerm ? `${filteredLessons.length} matching lessons` : allLessons ? "Explore the complete beginner collection." : activeCloud ? activeCloud.description : "Pick any cloud. Everything is open to you."}</p>
+            </div>
+            <div className="sky-library-controls">
+              <label className="sky-search">
+                <Search size={18} className="shrink-0" />
+                <input aria-label="Search lessons" type="search" value={search} onChange={event => setSearch(event.target.value)} placeholder="Find a lesson..." />
+                {search && <button type="button" aria-label="Clear search" onClick={() => setSearch("")}><X size={18} /></button>}
+              </label>
+              <button type="button" className="sky-text-link" onClick={() => { chooseTopic("All Topics"); setAllLessons(true); }}>All lessons</button>
+            </div>
           </div>
 
-          <div className="mb-7 flex flex-wrap gap-2" aria-label="Filter lessons">
-            {categories.map((category) => (
-              <button
-                type="button"
-                key={category}
-                aria-pressed={activeCategory === category}
-                onClick={() => setActiveCategory(category)}
-                className={`rounded-lg border px-3 py-2 text-xs font-bold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--learn-accent)] sm:text-sm ${activeCategory === category ? "border-[color:var(--learn-button)] bg-[var(--learn-button)] text-[color:var(--learn-button-ink)]" : "border-[color:var(--learn-border)] bg-[var(--learn-surface)] text-[color:var(--learn-muted)] hover:border-[color:var(--learn-accent)]"}`}
-              >
-                {category}
-              </button>
-            ))}
-          </div>
-
-          <p className="mb-4 text-xs font-semibold text-[color:var(--learn-muted)]" aria-live="polite">
-            {filteredLessons.length} {filteredLessons.length === 1 ? "topic" : "topics"} found
-          </p>
-
-          {filteredLessons.length > 0 ? (
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {filteredLessons.map((lesson) => {
-                const Icon = lesson.icon;
-                const topic = topics.find((item) => item.category === lesson.category);
-                const lessonProgress = progress[lesson.id];
+          {!searchTerm && !allLessons && !activeCloud ? (
+            <div className="sky-grid" aria-label="Six learning clouds">
+              {clouds.map(cloud => {
+                const done = cloud.ids.filter(id => progress[id]?.completed).length;
+                const ratio = done / cloud.ids.length;
+                const CloudIcon = cloud.icon;
                 return (
-                  <button
-                    key={lesson.id}
-                    type="button"
-                    onClick={() => openLesson(lesson)}
-                    className="group flex min-h-[230px] flex-col rounded-2xl border border-[color:var(--learn-border)] bg-[var(--learn-surface)] p-5 text-left transition hover:-translate-y-1 hover:border-[color:var(--learn-accent)] hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--learn-accent)]"
-                  >
-                    <div className="flex w-full items-start justify-between gap-3">
-                      <span className={`grid h-12 w-12 place-items-center rounded-xl text-[#263528] ${topic?.color ?? lesson.color}`}>
-                        <Icon size={24} />
-                      </span>
-                      <span className="flex items-center gap-1 rounded-full bg-[var(--learn-subtle)] px-3 py-1 text-xs font-semibold text-[color:var(--learn-muted)]">
-                        <Clock size={13} /> {lesson.time}
-                      </span>
+                  <button type="button" className="sky-cloud" key={cloud.category}
+                    style={{ background: cloud.color }}
+                    onClick={() => chooseTopic(cloud.category)}
+                    aria-label={`${cloud.title}, ${done} of ${cloud.ids.length} lessons complete, open cloud`}>
+                    <div className="sky-art" style={{ background: cloud.sky }} aria-hidden="true">
+                      <span className="sky-star star-one">✦</span><span className="sky-star star-two">✧</span>
+                      <span className="sky-orbit" />
+                      <div className="sky-illustration">
+                        <span className="sky-puff" />
+                        <span className="sky-cloud-icon"><CloudIcon size={34} strokeWidth={1.8} /></span>
+                      </div>
+                      <div className="sky-mist" style={{ opacity: (1 - ratio) * .7 }} />
+                      {ratio === 1 && <span className="sky-cleared-icon"><Check size={20} strokeWidth={3} /></span>}
                     </div>
-                    <p className="mt-4 text-xs font-bold uppercase tracking-wide text-[color:var(--learn-muted)]">
-                      {lesson.category}
-                    </p>
-                    <h3 className="mt-1 text-lg font-extrabold tracking-tight">{lesson.title}</h3>
-                    <p className="mt-2 flex-1 text-sm leading-6 text-[color:var(--learn-muted)]">{lesson.description}</p>
-                    <div className="mt-4 flex w-full items-center justify-between border-t border-[color:var(--learn-divider)] pt-4">
-                      <span className="flex items-center gap-1 text-xs font-semibold text-[color:var(--learn-muted)]">{lessonProgress?.completed ? <><CheckCircle2 size={15} className="text-[color:var(--learn-accent)]" /> Completed · {lessonProgress.bestScore}/3</> : lessonProgress ? "In progress" : lesson.level}</span>
-                      <span className="flex items-center gap-1 text-sm font-extrabold text-[color:var(--learn-accent)]">
-                        {lessonAction(lesson.id)} <ArrowRight size={17} className="transition-transform group-hover:translate-x-1" />
-                      </span>
+                    <div className="sky-cloud-copy">
+                      <h3>{cloud.title}</h3>
+                      <p>{cloud.description}</p>
+                      <div className="sky-cloud-status"><span>{ratio === 1 ? "Cloud cleared!" : done ? `${done}/${cloud.ids.length} cleared` : "Peek inside"}</span><ArrowRight size={18} /></div>
+                      <div className="sky-progress" role="progressbar" aria-label={`${cloud.title} progress`} aria-valuenow={done} aria-valuemax={cloud.ids.length} aria-valuemin={0}><i style={{ width: `${ratio * 100}%` }} /></div>
                     </div>
                   </button>
                 );
               })}
             </div>
           ) : (
-            <div className="rounded-2xl border border-dashed border-[color:var(--learn-border)] bg-[var(--learn-surface)] px-5 py-12 text-center">
-              <Search size={28} className="mx-auto mb-3 text-[color:var(--learn-muted)]" />
-              <h3 className="text-lg font-extrabold">No lessons found</h3>
-              <p className="mt-2 text-sm text-[color:var(--learn-muted)]">Try a different search or browse all topics.</p>
-              <button
-                type="button"
-                onClick={() => { setSearch(""); setActiveCategory("All Topics"); }}
-                className="mt-4 rounded-xl bg-[var(--learn-button)] px-5 py-3 text-sm font-bold text-[color:var(--learn-button-ink)]"
-              >
-                Show all topics
-              </button>
+            <div className="sky-open">
+              <button type="button" className="sky-back" onClick={() => chooseTopic("All Topics")}><ArrowLeft size={18} /> Back to clouds</button>
+              {activeCloud && !searchTerm && !allLessons && (
+                <div className="sky-open-banner" style={{ background: activeCloud.color }}>
+                  <activeCloud.icon size={36} strokeWidth={1.8} />
+                  <div><strong>{activeCloud.ids.filter(id => progress[id]?.completed).length} of {activeCloud.ids.length} lessons cleared</strong></div>
+                  <div className="sky-progress"><i style={{ width: `${activeCloud.ids.filter(id => progress[id]?.completed).length / activeCloud.ids.length * 100}%` }} /></div>
+                </div>
+              )}
+              {filteredLessons.length ? (
+                <div className="sky-list" aria-label="Lessons">
+                  {filteredLessons.map(lesson => {
+                    const done = progress[lesson.id]?.completed;
+                    const next = activeCloud && !searchTerm && !allLessons && activeCloud.ids.find(id => !progress[id]?.completed) === lesson.id;
+                    return (
+                      <button type="button" className={`sky-lesson-row ${next ? "sky-next-row" : ""}`} key={lesson.id} onClick={() => openLesson(lesson)}>
+                        <span className="sky-row-icon">{done ? <CheckCircle2 size={23} /> : next ? <ArrowRight size={22} /> : <BookOpen size={20} />}</span>
+                        <span className="sky-row-copy"><strong>{lesson.title}</strong><small>{lesson.description}</small>{isAnimatedLesson(lesson.id) && <span className="sky-next-tag">Interactive story</span>}{next && <span className="sky-next-tag">Next up</span>}</span>
+                        <span className="sky-row-end"><span>{done ? "Completed" : progress[lesson.id] ? "Resume" : lesson.time}</span><ArrowRight size={19} /></span>
+                      </button>
+                    );
+                  })}
+                </div>
+              ) : <p className="sky-no-results">No lessons found. Try a different word, or go back to your clouds.</p>}
+              {activeCloud && !searchTerm && !allLessons && (
+                <div className="sky-challenge">
+                  <button className="sky-challenge-toggle" type="button" aria-expanded={challengeOpen} onClick={() => { setChallengeOpen(!challengeOpen); setChallengeAnswer(null); }}>
+                    <Trophy size={23} /><span><strong>{challenges[activeCloud.category] ? "Challenge completed" : "Final challenge"}</strong><small>One real-life situation · optional</small></span><ChevronDown size={19} style={{ transform: challengeOpen ? "rotate(180deg)" : undefined }} />
+                  </button>
+                  {challengeOpen && <div className="sky-challenge-body">
+                    <p className="font-bold">{activeCloud.challenge.prompt}</p>
+                    <div className="sky-challenge-choices">
+                      {activeCloud.challenge.choices.map((choice, i) => <button type="button" key={choice} disabled={challengeAnswer !== null} className={challengeAnswer === null ? "" : i === activeCloud.challenge.correct ? "sky-correct" : i === challengeAnswer ? "sky-incorrect" : ""} onClick={() => {
+                        setChallengeAnswer(i);
+                        if (i === activeCloud.challenge.correct) setChallenges(previous => ({ ...previous, [activeCloud.category]: true }));
+                      }}>{choice}</button>)}
+                    </div>
+                    {challengeAnswer !== null && <div role="status"><strong>{challengeAnswer === activeCloud.challenge.correct ? "Nice work!" : "Not quite. Try again."}</strong><p>{activeCloud.challenge.explanation}</p><button type="button" className="sky-text-link" onClick={() => setChallengeAnswer(null)}>Try again</button></div>}
+                  </div>}
+                </div>
+              )}
             </div>
           )}
         </section>
 
-        <footer className="mt-10 flex flex-wrap items-center justify-between gap-3 border-t border-[color:var(--learn-border)] pt-5 text-sm text-[color:var(--learn-muted)]">
+        <footer className="sky-footer">
           <p>Financial education, one small step at a time.</p>
-          <Link to="/dashboard" className="flex items-center gap-2 font-bold text-[color:var(--learn-accent)] hover:underline">
-            Back to my money <ArrowRight size={17} />
-          </Link>
+          <Link to="/dashboard">Back to my money <ArrowRight size={17} /></Link>
         </footer>
       </main>
 
@@ -1312,13 +1070,13 @@ function Learn() {
         onClose={closePreview}
         onClick={(event) => { if (event.target === event.currentTarget) closePreview(); }}
         aria-labelledby="learn-preview-title"
-        className="m101-reader fixed inset-0 m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-[730px] overflow-y-auto rounded-3xl border-2 border-[color:var(--learn-border)] bg-[var(--learn-surface)] p-0 text-[color:var(--learn-ink)] shadow-xl backdrop:bg-[#20392d]/65"
+        className={`m101-reader fixed inset-0 m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-[730px] overflow-y-auto rounded-3xl border-2 border-[color:var(--learn-border)] bg-[var(--learn-surface)] p-0 text-[color:var(--learn-ink)] shadow-xl backdrop:bg-[#20392d]/65 ${isAnimatedLesson(selectedLesson?.id) && currentStep < 3 ? "ci-story-reader" : ""}`}
       >
         {selectedLesson && activeContent && (
-          <div className="reader-inner">
+          <div className={`reader-inner ${isAnimatedLesson(selectedLesson.id) && currentStep < 3 ? "ci-reader-read" : ""}`}>
             <header className="reader-header">
               <div className="min-w-0">
-                <p className="text-xs font-extrabold uppercase tracking-widest text-[color:var(--learn-muted)]">{selectedLesson.category}</p>
+                <p className="text-xs font-extrabold uppercase tracking-widest text-[color:var(--learn-muted)]">{currentCloud?.title ?? selectedLesson.category}</p>
                 <h2 id="learn-preview-title" className="mt-1 text-xl font-extrabold leading-tight tracking-tight sm:text-2xl">{selectedLesson.title}</h2>
               </div>
               <button type="button" aria-label="Close lesson" onClick={closePreview} className="shrink-0 rounded-full border border-[color:var(--learn-border)] p-2 hover:bg-[var(--learn-soft)]"><X size={21} /></button>
@@ -1327,16 +1085,22 @@ function Learn() {
               {Array.from({ length: 6 }, (_, i) => <span key={i} className={i < currentStep ? "done" : i === currentStep ? "current" : ""} />)}
             </div>
             <div className="reader-caption">
-              <span>{currentStep < 3 ? `Read · ${currentStep + 1} of 3` : currentStep < 6 ? `Knowledge check · ${currentStep - 2} of 3` : "Knowledge check finished"}</span>
+              <span>{currentStep < 3 ? `${isAnimatedLesson(selectedLesson.id) ? "Story" : "Read"} · ${currentStep + 1} of 3` : currentStep < 6 ? `Knowledge check · ${currentStep - 2} of 3` : "Knowledge check finished"}</span>
               <span>{currentStep < 3 ? selectedLesson.time + " full lesson" : currentStep < 6 ? "3 questions" : "Your result"}</span>
             </div>
 
             {fromActivity && personalSection}
             {currentStep < 3 && (
               <section className="reader-body" key={`read-${currentStep}`}>
-                <h3 tabIndex={-1} ref={stepHeadingRef} className="reader-heading">{activeContent.pages[currentStep].heading}</h3>
-                <p className="reader-prose">{activeContent.pages[currentStep].body}</p>
-                {activeContent.pages[currentStep].example && (
+                <h3 tabIndex={-1} ref={stepHeadingRef} className="reader-heading">{selectedLesson.id === 6 ? ["A little money seed.", "What if we leave it longer?", "The other side of growth."][currentStep] : activeContent.pages[currentStep].heading}</h3>
+                {isAnimatedLesson(selectedLesson.id) ? <Suspense fallback={<p role="status" className="reader-prose">Getting your story ready…</p>}>{selectedLesson.id === 6 ? <CompoundInterestStory key={currentStep} scene={currentStep} /> : <InteractiveLessonStory key={`${selectedLesson.id}-${currentStep}`} lessonId={selectedLesson.id} scene={currentStep} />}</Suspense> : <p className="reader-prose">{activeContent.pages[currentStep].body}</p>}
+                {activeContent.pages[currentStep].term && (
+                  <details className="sky-word" key={`word-${currentStep}`}>
+                    <summary>{activeContent.pages[currentStep].term.word} <span>Tap for meaning</span></summary>
+                    <p>{activeContent.pages[currentStep].term.meaning}</p>
+                  </details>
+                )}
+                {!isAnimatedLesson(selectedLesson.id) && activeContent.pages[currentStep].example && (
                   <div className="reader-example">
                     <h4><Wallet size={20} /> {activeContent.pages[currentStep].example.label}</h4>
                     <dl>
@@ -1350,20 +1114,9 @@ function Learn() {
                   <Lightbulb size={22} className="shrink-0" />
                   <div><strong>Remember this.</strong><p>{activeContent.pages[currentStep].note}</p></div>
                 </aside>
-                {(selectedLesson.id === 5 || selectedLesson.id === 6) && currentStep === 1 && (
-                  <Link to={`/money-lab?mode=${selectedLesson.id === 5 ? "simple" : "compound"}`} className="mt-4 inline-flex items-center gap-2 rounded-xl border border-[color:var(--learn-border)] bg-[var(--learn-soft)] px-4 py-3 text-sm font-extrabold text-[color:var(--learn-accent)] hover:underline"><Calculator size={18} /> Try this in Money Lab <ArrowRight size={17} /></Link>
-                )}
-                {selectedLesson.id === 5 && currentStep === 2 && (
-                  <Link to="/money-lab?tool=emi" className="mt-4 inline-flex items-center gap-2 rounded-xl border border-[color:var(--learn-border)] bg-[var(--learn-soft)] px-4 py-3 text-sm font-extrabold text-[color:var(--learn-accent)] hover:underline"><Calculator size={18} /> Explore loan repayments with the EMI calculator <ArrowRight size={17} /></Link>
-                )}
-                {selectedLesson.id === 4 && currentStep === 1 && (
-                  <Link to="/money-lab?tool=savings" className="mt-4 inline-flex items-center gap-2 rounded-xl border border-[color:var(--learn-border)] bg-[var(--learn-soft)] px-4 py-3 text-sm font-extrabold text-[color:var(--learn-accent)] hover:underline"><Calculator size={18} /> Try the savings goal calculator <ArrowRight size={17} /></Link>
-                )}
-                {selectedLesson.id === 7 && currentStep === 2 && (
-                  <Link to="/money-lab?tool=inflation" className="mt-4 inline-flex items-center gap-2 rounded-xl border border-[color:var(--learn-border)] bg-[var(--learn-soft)] px-4 py-3 text-sm font-extrabold text-[color:var(--learn-accent)] hover:underline"><Calculator size={18} /> Explore inflation in Money Lab <ArrowRight size={17} /></Link>
-                )}
-                {selectedLesson.id === 8 && currentStep === 2 && (
-                  <Link to="/money-lab?tool=sip" className="mt-4 inline-flex items-center gap-2 rounded-xl border border-[color:var(--learn-border)] bg-[var(--learn-soft)] px-4 py-3 text-sm font-extrabold text-[color:var(--learn-accent)] hover:underline"><Calculator size={18} /> Try the SIP calculator <ArrowRight size={17} /></Link>
+                {currentStep === 2 && selectedLesson.id === 5 && <Link to="/money-lab?tool=emi" className="mt-4 mr-3 inline-flex items-center gap-2 text-sm font-extrabold text-[color:var(--learn-accent)] hover:underline"><Calculator size={18} /> Explore loan repayments <ArrowRight size={17} /></Link>}
+                {currentStep === 2 && activeContent.lab && (
+                  <Link to={`/money-lab${activeContent.lab}`} className="mt-4 inline-flex items-center gap-2 rounded-xl border border-[color:var(--learn-border)] bg-[var(--learn-soft)] px-4 py-3 text-sm font-extrabold text-[color:var(--learn-accent)] hover:underline"><Calculator size={18} /> Try it in Money Lab <ArrowRight size={17} /></Link>
                 )}
               </section>
             )}
@@ -1407,6 +1160,9 @@ function Learn() {
                   {activeContent.questions.map((q, i) => <span key={q.prompt} className={activeProgress.answers[i] === q.correct ? "right" : "wrong"}>{activeProgress.answers[i] === q.correct ? <Check size={18} /> : <X size={18}/>}</span>)}
                 </div>
                 {activeProgress.completed && currentScore < 2 && <p className="text-sm font-semibold text-[color:var(--learn-accent)]">Your earlier completion is still saved.</p>}
+                <div className="sky-teachback"><strong>Explain it to a friend.</strong><p>{activeContent.teachBack}</p></div>
+                {activeContent.lab && <Link to={`/money-lab${activeContent.lab}`} className="mt-4 inline-flex items-center gap-2 rounded-xl border border-[color:var(--learn-border)] bg-[var(--learn-soft)] px-4 py-3 text-sm font-extrabold text-[color:var(--learn-accent)] hover:underline"><Calculator size={18} /> Try it in Money Lab <ArrowRight size={17} /></Link>}
+                <details className="sky-source"><summary>Go deeper · official reading</summary><a href={activeContent.source.url} target="_blank" rel="noopener noreferrer">{activeContent.source.name} ↗</a>{selectedLesson.category === "Your salary" && <p>Reviewed 29 December 2026. Check current rules for the applicable year.</p>}</details>
                 <div className="reader-review-list">
                   <h4 className="font-extrabold">Your answers</h4>
                   {activeContent.questions.map((q, i) => (
